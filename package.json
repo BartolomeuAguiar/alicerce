@@ -1,6 +1,6 @@
 {
   "name": "alicerce",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "private": false,
   "description": "Scaffold multi-harness de Vibe Coding Sólido (SDD + Segurança + Compatibilidade + Testes)",
@@ -17,6 +17,8 @@
     "gate:pre-commit": "node bin/alicerce.mjs gate pre-commit",
     "gate:pre-push": "node bin/alicerce.mjs gate pre-push",
     "sync-harnesses": "node bin/alicerce.mjs sync-harnesses",
+    "analyze": "node bin/alicerce.mjs spec analyze",
+    "ledger:verify": "node bin/alicerce.mjs ledger verify",
     "studio": "node bin/alicerce.mjs studio"
   },
   "keywords": [

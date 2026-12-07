@@ -65,5 +65,6 @@ Thumbs.db
 Desktop.ini
 *.swp
 
-# Relatórios efêmeros do Alicerce
+# Relatórios e ledger locais do Alicerce
 .alicerce/reports/
+.alicerce/ledger.jsonl

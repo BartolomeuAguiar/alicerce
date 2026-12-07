@@ -85,8 +85,9 @@ Thumbs.db
 Desktop.ini
 *.swp
 
-# Relatórios efêmeros do Alicerce
-.alicerce/reports/`,
+# Relatórios e ledger locais do Alicerce
+.alicerce/reports/
+.alicerce/ledger.jsonl`,
   ];
 
   if (stacks.length === 0 || stacks.includes('node') || stacks.includes('typescript')) {
@@ -162,6 +163,16 @@ export function initScaffold(
   copyDirTree(path.join(scaffoldRoot, '.agents'), path.join(resolvedTarget, '.agents'), opts);
 
   // 3. Templates SDD em docs/
+  copyFileIfMissing(
+    path.join(scaffoldRoot, 'templates', 'docs', 'constitution.template.md'),
+    path.join(resolvedTarget, 'docs', 'constitution.md'),
+    opts
+  );
+  copyFileIfMissing(
+    path.join(scaffoldRoot, 'templates', 'docs', 'steering.template.md'),
+    path.join(resolvedTarget, 'docs', 'steering.md'),
+    opts
+  );
   copyFileIfMissing(
     path.join(scaffoldRoot, 'templates', 'docs', '00-spec.template.md'),
     path.join(resolvedTarget, 'docs', 'specs', '00-spec.md'),

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -26,7 +27,7 @@ const DEFAULT_IGNORE_DIRS = new Set([
   'target',
 ]);
 
-const DEFAULT_IGNORE_PREFIXES = ['.alicerce/reports'];
+const DEFAULT_IGNORE_PREFIXES = ['.alicerce/reports', '.alicerce/ledger.jsonl'];
 
 export function toPosixPath(p) {
   return p.split(path.sep).join('/');
@@ -179,4 +180,13 @@ export function readJsonSafe(filePath, fallback = null) {
 export function writeJsonPretty(filePath, data) {
   ensureDir(path.dirname(filePath));
   fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
+export function sha256(input) {
+  return crypto.createHash('sha256').update(input || '').digest('hex');
+}
+
+export function estimateTokens(text) {
+  if (!text) return 0;
+  return Math.ceil(String(text).length / 4);
 }

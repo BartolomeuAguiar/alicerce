@@ -2,17 +2,25 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildContextPack } from '../core/context.mjs';
 import { detectProject } from '../core/detector.mjs';
+import { createFeature, listFeatures, verifyFeature } from '../core/features.mjs';
 import { runGate } from '../core/gates.mjs';
+import { evaluateCommand } from '../core/guard.mjs';
 import { listSkills, validateHarnesses } from '../core/harnesses.mjs';
 import {
   addTask,
+  approveTask,
   deleteTask,
+  escalateTask,
   getKanbanStats,
   loadKanban,
   updateTask,
 } from '../core/kanban.mjs';
+import { readLedger, verifyLedger } from '../core/ledger.mjs';
+import { analyzeSpecs } from '../core/spec-analyzer.mjs';
 import { ensureDir, readJsonSafe, writeJsonPretty } from '../core/utils.mjs';
+import { listWorktrees } from '../core/worktree.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -193,7 +201,7 @@ export function createStudioServer(rootDir) {
     const method = req.method || 'GET';
 
     try {
-      // API REST
+      // Overview
       if (pathname === '/api/overview' && method === 'GET') {
         const detected = detectProject(resolvedRoot, { includeVersions: true });
         const harnesses = validateHarnesses(resolvedRoot);
@@ -202,6 +210,8 @@ export function createStudioServer(rootDir) {
           path.join(resolvedRoot, '.alicerce', 'reports', 'latest.json'),
           null
         );
+        const ledgerSummary = verifyLedger(resolvedRoot);
+        const featuresCount = listFeatures(resolvedRoot).length;
 
         sendJson(res, 200, {
           projectName: path.basename(resolvedRoot),
@@ -215,11 +225,14 @@ export function createStudioServer(rootDir) {
             findingsCount: harnesses.findings.length,
           },
           kanbanStats: getKanbanStats(kanban),
+          featuresCount,
+          ledgerSummary,
           latestReport,
         });
         return;
       }
 
+      // Spec principal & analyze
       if (pathname === '/api/spec' && method === 'GET') {
         const specPath = path.join(resolvedRoot, '.alicerce', 'spec.json');
         const spec = readJsonSafe(specPath, getDefaultSpec(resolvedRoot));
@@ -256,6 +269,58 @@ export function createStudioServer(rootDir) {
         return;
       }
 
+      if (pathname === '/api/spec/analyze' && method === 'GET') {
+        const analysis = analyzeSpecs(resolvedRoot);
+        sendJson(res, 200, analysis);
+        return;
+      }
+
+      // Features (Specly EARS)
+      if (pathname === '/api/features' && method === 'GET') {
+        sendJson(res, 200, { features: listFeatures(resolvedRoot) });
+        return;
+      }
+
+      if (pathname === '/api/features' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = createFeature(resolvedRoot, body.slug, {
+          title: body.title,
+          dryRun: Boolean(body.dryRun),
+          force: Boolean(body.force),
+        });
+        sendJson(res, result.dryRun ? 200 : 201, {
+          result,
+          features: listFeatures(resolvedRoot),
+        });
+        return;
+      }
+
+      const featVerifyMatch = pathname.match(/^\/api\/features\/([a-z0-9-]+)\/verify$/);
+      if (featVerifyMatch && method === 'GET') {
+        const verification = verifyFeature(resolvedRoot, featVerifyMatch[1]);
+        sendJson(res, 200, { verification });
+        return;
+      }
+
+      // Context Pack (.sdd + budget)
+      if (pathname === '/api/context' && method === 'GET') {
+        const target = url.searchParams.get('target') || '.';
+        const feature = url.searchParams.get('feature') || null;
+        const budget = Number(url.searchParams.get('budget') || 4000);
+        try {
+          const pack = buildContextPack(resolvedRoot, target, { feature, budget });
+          sendJson(res, 200, { pack });
+        } catch (err) {
+          if (err.message?.includes('Acesso negado')) {
+            sendError(res, 403, err.message);
+          } else {
+            throw err;
+          }
+        }
+        return;
+      }
+
+      // Kanban v2
       if (pathname === '/api/kanban' && method === 'GET') {
         const kanban = loadKanban(resolvedRoot);
         sendJson(res, 200, { kanban, stats: getKanbanStats(kanban) });
@@ -267,6 +332,29 @@ export function createStudioServer(rootDir) {
         const task = addTask(resolvedRoot, body);
         const kanban = loadKanban(resolvedRoot);
         sendJson(res, 201, { task, kanban, stats: getKanbanStats(kanban) });
+        return;
+      }
+
+      const approveMatch = pathname.match(/^\/api\/kanban\/tasks\/([A-Za-z0-9_-]+)\/approve$/);
+      if (approveMatch && method === 'POST') {
+        const body = await readJsonBody(req);
+        const task = approveTask(resolvedRoot, approveMatch[1], {
+          reviewer: body.reviewer || 'human',
+          moveToDone: Boolean(body.moveToDone),
+        });
+        const kanban = loadKanban(resolvedRoot);
+        sendJson(res, 200, { task, kanban, stats: getKanbanStats(kanban) });
+        return;
+      }
+
+      const escalateMatch = pathname.match(/^\/api\/kanban\/tasks\/([A-Za-z0-9_-]+)\/escalate$/);
+      if (escalateMatch && method === 'POST') {
+        const body = await readJsonBody(req);
+        const task = escalateTask(resolvedRoot, escalateMatch[1], {
+          reason: body.reason || '',
+        });
+        const kanban = loadKanban(resolvedRoot);
+        sendJson(res, 200, { task, kanban, stats: getKanbanStats(kanban) });
         return;
       }
 
@@ -286,6 +374,7 @@ export function createStudioServer(rootDir) {
         return;
       }
 
+      // Reports, Gates, Ledger, Guard, Worktrees, Skills
       if (pathname === '/api/reports/latest' && method === 'GET') {
         const latest = readJsonSafe(
           path.join(resolvedRoot, '.alicerce', 'reports', 'latest.json'),
@@ -301,7 +390,27 @@ export function createStudioServer(rootDir) {
           ? body.profile
           : 'all';
         const report = runGate(resolvedRoot, profile, { deep: Boolean(body.deep) });
-        sendJson(res, 200, { report });
+        sendJson(res, 200, { report, ledgerSummary: verifyLedger(resolvedRoot) });
+        return;
+      }
+
+      if (pathname === '/api/ledger' && method === 'GET') {
+        sendJson(res, 200, {
+          verification: verifyLedger(resolvedRoot),
+          entries: readLedger(resolvedRoot, { limit: 30 }),
+        });
+        return;
+      }
+
+      if (pathname === '/api/guard/check' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = evaluateCommand(body.command || '');
+        sendJson(res, 200, { result });
+        return;
+      }
+
+      if (pathname === '/api/worktrees' && method === 'GET') {
+        sendJson(res, 200, { worktrees: listWorktrees(resolvedRoot) });
         return;
       }
 
@@ -316,7 +425,6 @@ export function createStudioServer(rootDir) {
         return;
       }
 
-      // Arquivos estáticos
       serveStatic(pathname, res);
     } catch (err) {
       const status = err.statusCode || (err.message?.includes('não encontrada') ? 404 : 400);
@@ -332,7 +440,7 @@ export function startStudioServer(rootDir, { host = '127.0.0.1', port = 4173 } =
     server.listen(port, host, () => {
       const addr = server.address();
       const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-      console.log(`Alicerce Studio ativo em http://${host}:${actualPort}`);
+      console.log(`Alicerce Studio v2 ativo em http://${host}:${actualPort}`);
       console.log(`Projeto monitorado: ${path.resolve(rootDir)}`);
       resolve({ server, host, port: actualPort });
     });

@@ -1,72 +1,59 @@
-# Alicerce — Scaffold Multi-Harness para Vibe Coding Sólido
+# Alicerce v2.0 — Scaffold Multi-Harness para Vibe Coding Sólido
 
-> Spec-Driven Development (SDD) + Análise Estruturada + Travas Determinísticas de Segurança, Compatibilidade, Testes e Governança.
+> **Spec-Driven Development (SDD v2)** + **Análise Determinística (Segurança, Compatibilidade e Testes)** + **Kanban com Guardrails & Worktrees** + **Economia de Tokens**.
 
-Inspirado no método **Vibe Coding Sensato** (apresentado no vídeo *Por que o Vibe Coding comum FALHA* / Urdume), o **Alicerce** une especificações claras antes do código com verificações determinísticas a custo zero de tokens e **16 skills portáteis** compatíveis com **Google Antigravity, Claude Code, Cursor, OpenAI Codex e GitHub Copilot**.
+Construído em **Node.js 22+ ESM puro (zero dependências externas)**, o **Alicerce v2.0** reúne os conceitos do método **Vibe Coding Sensato / Urdume** com o melhor de **GitHub Spec Kit**, **Specly**, **SpecDD**, **BenPerel-github-kanban-agents**, **AgentFlow** e **Cheasee-Pi** em uma única CLI, um único contrato `AGENTS.md` e **20 skills portáteis**.
 
-## O Que o Alicerce Entrega
+## O Que o Alicerce v2.0 Entrega
 
-1. **Contrato Multi-Harness (`AGENTS.md` + `CLAUDE.md` + `.cursor/rules/`)**: evita que agentes inventem arquitetura, violem o escopo negativo ou desperdicem tokens.
-2. **16 Skills Portáteis (`.agents/skills/` + symlink `.claude/skills`)**:
-   - **Bootstrap & Mentoria**: `project-init`, `harness-sync`, `teacher-mentor` (`/helpchat` somente-leitura).
-   - **SDD & Design**: `sdd-interview` (5 blocos), `sdd-architecture` (KISS + ADR + Threat Model), `sdd-design-handoff`, `sdd-implement`.
-   - **Segurança**: `sec-secrets-gitignore`, `sec-owasp-audit`, `sec-deps-supply-chain`, `sec-pre-release-gate`.
-   - **Compatibilidade**: `compat-matrix-check`, `a11y-perf-check`.
-   - **Testes & Release**: `test-strategy-tdd`, `test-guided-qa`, `release-publish`.
-3. **Engine CLI Determinística (`node bin/alicerce.mjs`, zero dependências externas)**:
-   - Detecção automática multi-stack (`Node/TS`, `Python`, `Go`, `Flutter`, `Rust`, `Web Estático`, `Docker`).
-   - Scanner de segredos (regex curadas + entropia + trava de `.env`/chaves).
-   - Auditoria obrigatória de `.gitignore` e arquivos rastreados (`git ls-files`).
-   - Análise estática local de segurança (JS/TS, Python, Go) + audit de dependências + `--deep` com Semgrep.
-   - Matriz de compatibilidade (runtimes, lockfiles, paridade `.env.example`, paths cross-OS, HTML `lang`/`viewport` e integridade multi-harness).
-   - Execução unificada de lint, typecheck e testes.
-4. **Alicerce Studio (Interface Web Local)**: Planejador SDD dos 5 blocos, Painel Kanban sincronizado com `.alicerce/kanban.json`, Central de Auditoria em tempo real e Catálogo de Skills + Agente Professor.
-5. **Defesa em Profundidade**: Git hooks (`pre-commit`, `pre-push`) + workflow GitHub Actions (`core-gates`, `Gitleaks`, `Semgrep`, `Trivy`, `Playwright`).
-
-## Pré-requisitos
-
-- **Node.js `>= 22.0.0`**
-- **Git**
-
-## Como Usar em Qualquer Novo Projeto
-
-```bash
-# 1. Crie ou entre no diretório do novo projeto
-mkdir meu-app && cd meu-app
-git init -b main
-
-# 2. Inicialize o scaffold Alicerce (ajuste o caminho se ainda não estiver instalado globalmente)
-node /caminho/para/alicerce/bin/alicerce.mjs init .
-
-# Ou instale globalmente uma única vez a partir da pasta do Alicerce:
-# npm link
-# alicerce init .
-```
+1. **Camada Multi-Harness (`AGENTS.md` + `CLAUDE.md` + `.cursor/rules/` + 20 Skills)**:
+   - Skills canônicas em `.agents/skills/` espelhadas via symlink em `.claude/skills` para **Antigravity, Claude Code, Cursor, Codex e Copilot**.
+   - **Bootstrap & Orquestração**: `project-init`, `harness-sync`, `teacher-mentor` (`/helpchat` somente-leitura), `subagent-orchestrator`.
+   - **SDD, Clarificação & Design**: `sdd-interview`, `sdd-clarify`, `sdd-architecture`, `sdd-design-handoff`, `sdd-implement`, `sdd-bugfix`.
+   - **Segurança & Revisão**: `sec-secrets-gitignore`, `sec-owasp-audit`, `sec-deps-supply-chain`, `sec-pre-release-gate`, `code-review-simplify`.
+   - **Compatibilidade, Testes & Release**: `compat-matrix-check`, `a11y-perf-check`, `test-strategy-tdd`, `test-guided-qa`, `release-publish`.
+2. **SDD v2 (Spec Kit + Specly + SpecDD)**:
+   - `docs/constitution.md` (princípios inegociáveis) e `docs/steering.md` (direcionamento técnico).
+   - Pacotes por feature em `docs/specs/<slug>/` (`requirements.md` em sintaxe **EARS**, `design.md`, `tasks.md`).
+   - Micro-specs co-localizadas (`.sdd`) com herança por diretório e **Context Pack com `--budget` de tokens**.
+   - `alicerce spec analyze` para rastreabilidade cruzada `REQ-xx ↔ Kanban` e caça-ambiguidades (`[NEEDS CLARIFICATION]`).
+   - **Evidence Ledger SHA-256** append-only em `.alicerce/ledger.jsonl`.
+3. **Kanban v2, Worktrees & Ponte GitHub (BenPerel + AgentFlow)**:
+   - 6 colunas (`backlog → spec → in_progress → verify → human_review → done`).
+   - **Hard WIP Limits**, bloqueio por `blockedBy` e **Autonomy Gates por tamanho (`XS/S` auto vs `M/L/XL` → `human_review` obrigatório)**.
+   - **Git Worktrees isolados** por tarefa (`alicerce worktree start/finish`) com validação `pre-push` automática.
+   - Ponte opcional offline-first com GitHub Issues (`alicerce kanban sync-github`).
+4. **Economia de Tokens & Guardrails (Cheasee-Pi)**:
+   - Compactador de saída estilo **RTK** (`alicerce compact -- <comando>`) reduzindo 60–90% de saída verbosa de testes/git e registrando economia no Ledger.
+   - **Command Safety Guard** (`ALLOW` / `WARN` / `BLOCK`) impedindo comandos destrutivos ou leitura de `.env`/chaves SSH.
+5. **Auditoria Multi-Stack & Defesa em Profundidade**:
+   - Detecção automática (`Node/TS`, `Python`, `Go`, `Flutter`, `Rust`, `Web Estático`, `Docker`), scanner de segredos, auditoria de `.gitignore`, SAST local, matriz de compatibilidade, testes unificados, Git hooks e GitHub Actions CI (`Core` + `Gitleaks` + `Semgrep` + `Trivy` + `Playwright`).
+6. **Alicerce Studio v2**: interface web local (`127.0.0.1:4173`) com Planejador SDD, Features EARS, Context Pack, Kanban de 6 colunas, Central de Auditoria, Evidence Ledger e Command Guard.
 
 ## Principais Comandos
 
 ```bash
-alicerce doctor                     # Diagnostica ambiente, stacks, .gitignore e harnesses
-alicerce detect                     # Lista stacks detectadas e ferramentas instaladas
-alicerce check secrets [--staged]   # Varre segredos e arquivos sensíveis
-alicerce check gitignore            # Valida cobertura do .gitignore e git ls-files
-alicerce check security [--deep]    # SAST local + audit de deps (+ Semgrep opcional)
-alicerce check compat               # Runtimes, lockfiles, .env.example, cross-OS, harnesses
-alicerce check tests                # Lint, typecheck e testes da stack detectada
-alicerce gate pre-commit            # Trava rápida (< 1s): segredos em stage + .gitignore
-alicerce gate pre-push              # Segredos + .gitignore + compatibilidade + testes
-alicerce gate all                   # Bateria completa + relatório em .alicerce/reports/latest.json
-alicerce sync-harnesses [--check]   # Sincroniza/valida .agents/skills e .claude/skills
-alicerce kanban <list|add|move>     # Gerencia tarefas do Kanban SDD
-alicerce studio [--port 4173]       # Abre o Alicerce Studio em http://127.0.0.1:4173
+# Bootstrap e Diagnóstico
+alicerce init [dir] [--force] [--no-hooks]
+alicerce doctor [--json]
+alicerce detect [--json]
+alicerce sync-harnesses [--check]
+
+# SDD v2 & Contexto Enxuto
+alicerce feature <new|list|verify> [slug] [--dry-run]
+alicerce sdd new <caminho>
+alicerce context [caminho] [--feature slug] [--budget 4000]
+alicerce spec analyze [--json]
+
+# Kanban v2, Worktrees & GitHub Sync
+alicerce kanban <list|stats|add|move|approve|escalate|sync-github>
+alicerce worktree <start|list|finish|clean> [TASK-ID] [--remove]
+
+# Economia de Tokens, Segurança & Quality Gates
+alicerce compact [--max-lines 40] -- <comando> [args...]
+alicerce guard "<comando>"
+alicerce ledger [list|verify|stats]
+alicerce check <secrets|gitignore|security|compat|tests>
+alicerce gate [pre-commit|pre-push|all] [--deep]
+alicerce studio [--port 4173]
 ```
-
-## Fluxo Recomendado de Trabalho (Vibe Coding Sólido)
-
-1. **`alicerce init .`** no repositório novo (ou existente).
-2. **`alicerce studio`** → preencha os **5 blocos SDD** no Planejador e salve em `docs/specs/00-spec.md`.
-3. Use **`sdd-architecture`** para gerar o ADR inicial, o Threat Model e os cards no Kanban.
-4. Se houver interface gráfica, rode **`sdd-design-handoff`** antes de escrever UI.
-5. Implemente **1 card do Kanban por vez** com **`sdd-implement`** e testes automatizados.
-6. Use **`teacher-mentor`** (`/helpchat`) sempre que quiser entender qualquer trecho de código sem alterar arquivos.
-7. Valide com **`test-guided-qa`** e **`alicerce gate all`** antes de publicar.

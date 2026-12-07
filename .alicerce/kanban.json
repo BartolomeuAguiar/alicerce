@@ -1,14 +1,25 @@
 {
-  "version": 1,
+  "version": 2,
   "projectName": "alicerce",
-  "updatedAt": "2026-12-07T17:21:57.162Z",
+  "updatedAt": "2026-12-07T20:25:00.000Z",
   "columns": [
     "backlog",
     "spec",
     "in_progress",
     "verify",
+    "human_review",
     "done"
   ],
+  "policies": {
+    "wipLimits": {
+      "backlog": 20,
+      "spec": 5,
+      "in_progress": 3,
+      "verify": 5,
+      "human_review": 5
+    },
+    "humanReviewSizes": ["m", "l", "xl"]
+  },
   "tasks": [
     {
       "id": "TASK-001",
@@ -16,23 +27,29 @@
       "description": "Criar estrutura base zero-dependência e contratos portáteis.",
       "column": "done",
       "priority": "high",
+      "size": "s",
       "phase": "bootstrap",
-      "reqIds": [
-        "REQ-01"
-      ],
+      "reqIds": ["REQ-01"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "githubIssue": null,
+      "worktreeBranch": null,
       "createdAt": "2026-12-07T17:10:00.000Z",
       "updatedAt": "2026-12-07T17:15:00.000Z"
     },
     {
       "id": "TASK-002",
-      "title": "Biblioteca de 16 skills portáteis SKILL.md e symlink .claude/skills",
+      "title": "Biblioteca de skills portáteis SKILL.md e symlink .claude/skills",
       "description": "Cobrir SDD, Agente Professor (/helpchat), Segurança, Compatibilidade, Testes e Release.",
       "column": "done",
       "priority": "high",
+      "size": "s",
       "phase": "spec",
-      "reqIds": [
-        "REQ-01"
-      ],
+      "reqIds": ["REQ-01"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "githubIssue": null,
+      "worktreeBranch": null,
       "createdAt": "2026-12-07T17:10:00.000Z",
       "updatedAt": "2026-12-07T17:15:00.000Z"
     },
@@ -42,11 +59,13 @@
       "description": "Implementar detectores, checks, orquestrador de gates e comando init.",
       "column": "done",
       "priority": "high",
+      "size": "m",
       "phase": "implement",
-      "reqIds": [
-        "REQ-02",
-        "REQ-03"
-      ],
+      "reqIds": ["REQ-02", "REQ-03"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "githubIssue": null,
+      "worktreeBranch": null,
       "createdAt": "2026-12-07T17:10:00.000Z",
       "updatedAt": "2026-12-07T17:15:00.000Z"
     },
@@ -56,10 +75,13 @@
       "description": "Servidor HTTP local seguro + SPA acessível sem etapa de build.",
       "column": "done",
       "priority": "high",
+      "size": "m",
       "phase": "implement",
-      "reqIds": [
-        "REQ-04"
-      ],
+      "reqIds": ["REQ-04"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "githubIssue": null,
+      "worktreeBranch": null,
       "createdAt": "2026-12-07T17:10:00.000Z",
       "updatedAt": "2026-12-07T17:15:00.000Z"
     },
@@ -69,12 +91,66 @@
       "description": "Validar todos os módulos via node --test e auto-auditoria.",
       "column": "done",
       "priority": "high",
+      "size": "s",
       "phase": "verify",
-      "reqIds": [
-        "REQ-05"
-      ],
+      "reqIds": ["REQ-05"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "githubIssue": null,
+      "worktreeBranch": null,
       "createdAt": "2026-12-07T17:10:00.000Z",
       "updatedAt": "2026-12-07T17:21:57.161Z"
+    },
+    {
+      "id": "TASK-006",
+      "title": "SDD v2: Constituição, Steering, Features EARS, micro-specs .sdd, spec analyze e Ledger SHA-256",
+      "description": "Implementar módulos features.mjs, context.mjs, spec-analyzer.mjs e ledger.mjs + skills sdd-clarify e sdd-bugfix.",
+      "column": "done",
+      "priority": "high",
+      "size": "m",
+      "phase": "implement",
+      "reqIds": ["REQ-06"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "approvedBy": "user-plan-approval",
+      "githubIssue": null,
+      "worktreeBranch": null,
+      "createdAt": "2026-12-07T20:20:00.000Z",
+      "updatedAt": "2026-12-07T20:25:00.000Z"
+    },
+    {
+      "id": "TASK-007",
+      "title": "Kanban v2 (WIP Limits, Autonomy Gates XS..XL), Worktrees isolados e Ponte GitHub",
+      "description": "Evoluir kanban.mjs e implementar worktree.mjs + github-sync.mjs + skills code-review-simplify e subagent-orchestrator.",
+      "column": "done",
+      "priority": "high",
+      "size": "m",
+      "phase": "implement",
+      "reqIds": ["REQ-07"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "approvedBy": "user-plan-approval",
+      "githubIssue": null,
+      "worktreeBranch": null,
+      "createdAt": "2026-12-07T20:20:00.000Z",
+      "updatedAt": "2026-12-07T20:25:00.000Z"
+    },
+    {
+      "id": "TASK-008",
+      "title": "Economia de Tokens (Compactador RTK + Context Pack), Command Safety Guard e Studio v2",
+      "description": "Implementar compactor.mjs, guard.mjs, atualizar CLI e painéis do Alicerce Studio Web.",
+      "column": "done",
+      "priority": "high",
+      "size": "m",
+      "phase": "implement",
+      "reqIds": ["REQ-08"],
+      "blockedBy": [],
+      "reviewState": "approved",
+      "approvedBy": "user-plan-approval",
+      "githubIssue": null,
+      "worktreeBranch": null,
+      "createdAt": "2026-12-07T20:20:00.000Z",
+      "updatedAt": "2026-12-07T20:25:00.000Z"
     }
   ]
 }

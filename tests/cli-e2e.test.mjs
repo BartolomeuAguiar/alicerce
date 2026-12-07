@@ -40,18 +40,21 @@ describe('CLI E2E', () => {
     const initRes = runTool('node', [CLI_PATH, 'init', dir, '--json'], { cwd: dir });
     assert.equal(initRes.status, 0, initRes.stderr);
     const initJson = JSON.parse(initRes.stdout);
-    assert.equal(initJson.skillsCount, 16);
+    assert.equal(initJson.skillsCount, 20);
     assert.equal(initJson.hooksInstalled, true);
     assert.ok(fs.existsSync(path.join(dir, '.gitignore')));
     assert.ok(fs.existsSync(path.join(dir, 'AGENTS.md')));
     assert.ok(fs.existsSync(path.join(dir, 'CLAUDE.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'docs', 'constitution.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'docs', 'steering.md')));
     assert.ok(fs.existsSync(path.join(dir, '.git', 'hooks', 'pre-commit')));
 
     const docRes = runTool('node', [CLI_PATH, 'doctor', '--cwd', dir, '--json'], { cwd: dir });
     assert.equal(docRes.status, 0, docRes.stdout + docRes.stderr);
     const docJson = JSON.parse(docRes.stdout);
     assert.equal(docJson.status, 'pass');
-    assert.equal(docJson.validSkills, 16);
+    assert.equal(docJson.validSkills, 20);
+    assert.equal(docJson.hasConstitution, true);
 
     const syncRes = runTool('node', [CLI_PATH, 'sync-harnesses', '--check', '--cwd', dir], {
       cwd: dir,
@@ -82,5 +85,11 @@ describe('CLI E2E', () => {
     const gateJson = JSON.parse(gateRes.stdout);
     assert.equal(gateJson.status, 'pass');
     assert.ok(fs.existsSync(path.join(dir, '.alicerce', 'reports', 'latest.json')));
+
+    const ledgerRes = runTool('node', [CLI_PATH, 'ledger', 'verify', '--cwd', dir, '--json'], {
+      cwd: dir,
+    });
+    assert.equal(ledgerRes.status, 0);
+    assert.equal(JSON.parse(ledgerRes.stdout).valid, true);
   });
 });

@@ -1,0 +1,17 @@
+# Micro-Spec: core/gates.mjs
+
+## Intent
+Orquestrar perfis de auditoria determinística (`pre-commit`, `pre-push`, `all`), persistir `.alicerce/reports/latest.json` e registrar a execução no Evidence Ledger SHA-256.
+
+## Contract
+- **Inputs**: `rootDir`, `profile` (`pre-commit` | `pre-push` | `all`), `options` (`{ deep, persist }`).
+- **Outputs / Errors**: relatório estruturado com `status` (`pass` | `fail`), `summary` e lista de `checks`; lança erro se `profile` for inválido.
+
+## Boundaries
+- Não aplica correções automáticas nos arquivos do usuário e não realiza chamadas de rede externas diretamente.
+
+## Invariants
+- Qualquer achado `CRITICAL` ou `HIGH`, ou falha em `tests`, obriga `status: 'fail'`.
+
+## Tests
+- Validado por `tests/cli-e2e.test.mjs`, `tests/studio-api.test.mjs` e dogfooding em `node bin/alicerce.mjs gate all`.

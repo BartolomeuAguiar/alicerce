@@ -5,6 +5,7 @@ import { checkSecrets } from './checks/secrets.mjs';
 import { checkSecurity } from './checks/security.mjs';
 import { checkTests } from './checks/tests.mjs';
 import { detectProject } from './detector.mjs';
+import { appendLedgerEntry } from './ledger.mjs';
 import { SEVERITY, writeJsonPretty } from './utils.mjs';
 
 export const GATE_PROFILES = ['pre-commit', 'pre-push', 'all'];
@@ -75,6 +76,16 @@ export function runGate(rootDir, profile = 'all', options = {}) {
     const reportPath = path.join(rootDir, '.alicerce', 'reports', 'latest.json');
     try {
       writeJsonPretty(reportPath, report);
+      appendLedgerEntry(rootDir, {
+        type: 'gate',
+        status: report.status,
+        summary: `Gate ${profile}: ${report.status}`,
+        meta: {
+          profile,
+          durationMs: report.durationMs,
+          summary: report.summary,
+        },
+      });
     } catch {
       // ignore if read-only dir
     }

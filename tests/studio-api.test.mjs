@@ -76,13 +76,13 @@ describe('Alicerce Studio API & Segurança', () => {
     const ovRes = await fetch(`${baseUrl}/api/overview`);
     assert.equal(ovRes.status, 200);
     const ov = await ovRes.json();
-    assert.equal(ov.harnesses.skillsCount, 16);
+    assert.equal(ov.harnesses.skillsCount, 20);
 
     const skillsRes = await fetch(`${baseUrl}/api/skills`);
     const skillsJson = await skillsRes.json();
-    assert.equal(skillsJson.skills.length, 16);
+    assert.equal(skillsJson.skills.length, 20);
 
-    // 4. Spec POST -> grava docs/specs/00-spec.md
+    // 4. Spec POST -> grava docs/specs/00-spec.md + Analyze
     const specPost = await fetch(`${baseUrl}/api/spec`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -98,27 +98,56 @@ describe('Alicerce Studio API & Segurança', () => {
     const specMd = fs.readFileSync(path.join(dir, 'docs', 'specs', '00-spec.md'), 'utf8');
     assert.ok(specMd.includes('Resolver organização SDD sem improviso.'));
 
-    // 5. Kanban CRUD
+    const analyzeRes = await fetch(`${baseUrl}/api/spec/analyze`);
+    assert.equal(analyzeRes.status, 200);
+    assert.equal((await analyzeRes.json()).status, 'pass');
+
+    // 5. Features EARS & Context Pack (+ path traversal block)
+    const featCreate = await fetch(`${baseUrl}/api/features`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: 'billing-core', title: 'Billing' }),
+    });
+    assert.equal(featCreate.status, 201);
+    const featList = await (await fetch(`${baseUrl}/api/features`)).json();
+    assert.equal(featList.features.length, 1);
+
+    const ctxOk = await fetch(`${baseUrl}/api/context?target=.&budget=4000`);
+    assert.equal(ctxOk.status, 200);
+    assert.equal((await ctxOk.json()).pack.withinBudget, true);
+
+    const ctxTrav = await fetch(`${baseUrl}/api/context?target=../../etc/passwd`);
+    assert.equal(ctxTrav.status, 403);
+
+    // 6. Kanban v2 CRUD + Autonomy Gate Approve
     const createTaskRes = await fetch(`${baseUrl}/api/kanban/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Card via API', priority: 'high', req: 'REQ-01' }),
+      body: JSON.stringify({ title: 'Card Grande via API', priority: 'high', size: 'm', req: 'REQ-01' }),
     });
     assert.equal(createTaskRes.status, 201);
     const { task } = await createTaskRes.json();
 
-    const patchRes = await fetch(`${baseUrl}/api/kanban/tasks/${task.id}`, {
+    // Tentar mover direto para done sem approve deve ser bloqueado (400)
+    const blockedPatch = await fetch(`${baseUrl}/api/kanban/tasks/${task.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ column: 'done' }),
     });
-    assert.equal(patchRes.status, 200);
-    assert.equal((await patchRes.json()).task.column, 'done');
+    assert.equal(blockedPatch.status, 400);
+
+    const approveRes = await fetch(`${baseUrl}/api/kanban/tasks/${task.id}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reviewer: 'qa', moveToDone: true }),
+    });
+    assert.equal(approveRes.status, 200);
+    assert.equal((await approveRes.json()).task.column, 'done');
 
     const delRes = await fetch(`${baseUrl}/api/kanban/tasks/${task.id}`, { method: 'DELETE' });
     assert.equal(delRes.status, 200);
 
-    // 6. Gate on-demand via API
+    // 7. Gate on-demand + Ledger + Guard
     const gateRes = await fetch(`${baseUrl}/api/gates/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -127,5 +156,18 @@ describe('Alicerce Studio API & Segurança', () => {
     assert.equal(gateRes.status, 200);
     const { report } = await gateRes.json();
     assert.equal(report.status, 'pass');
+
+    const ledgerRes = await (await fetch(`${baseUrl}/api/ledger`)).json();
+    assert.equal(ledgerRes.verification.valid, true);
+    assert.ok(ledgerRes.entries.length >= 1);
+
+    const guardRes = await (
+      await fetch(`${baseUrl}/api/guard/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: 'rm -rf /' }),
+      })
+    ).json();
+    assert.equal(guardRes.result.decision, 'BLOCK');
   });
 });

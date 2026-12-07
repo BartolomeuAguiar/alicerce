@@ -1,0 +1,17 @@
+# Micro-Spec: core/kanban.mjs
+
+## Intent
+Gerenciar `.alicerce/kanban.json` v2 com 6 colunas (`backlog`, `spec`, `in_progress`, `verify`, `human_review`, `done`), Hard WIP Limits, dependências `blockedBy` e Autonomy Gates por tamanho (`XS..XL`).
+
+## Contract
+- **Inputs**: operações `loadKanban`, `addTask`, `moveTask`, `approveTask`, `escalateTask`, `updateTask`, `deleteTask`.
+- **Outputs / Errors**: retorna estado atualizado e lança erros explícitos ao violar WIP limit, `blockedBy` aberto ou tentar mover tarefa `M/L/XL` para `done` sem `reviewState === 'approved'`.
+
+## Boundaries
+- Persistência estritamente local; sincronização com GitHub Issues fica isolada em `core/github-sync.mjs`.
+
+## Invariants
+- Retrocompatível com boards v1 normalizando campos faltantes ao carregar.
+
+## Tests
+- Validado por `tests/kanban-v2-worktree.test.mjs` e `tests/studio-api.test.mjs`.

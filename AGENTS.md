@@ -1,39 +1,32 @@
-# AGENTS.md — Contrato Universal do Projeto (Alicerce / Vibe Coding Sólido)
+# AGENTS.md — Contrato Universal do Projeto (Alicerce v2 / Vibe Coding Sólido)
 
-Este repositório usa **Spec-Driven Development (SDD)** com travas determinísticas de segurança, compatibilidade e testes. Todos os agentes (Antigravity, Claude Code, Cursor, Codex, Copilot) devem seguir este contrato.
+Este repositório usa **Spec-Driven Development (SDD)** com Constituição, micro-specs `.sdd`, Kanban com guardrails, economia de tokens e travas determinísticas de segurança, compatibilidade e testes.
 
 ## Regras Inegociáveis
 
-1. **Spec antes de código**: não crie ou altere código de aplicação sem especificação aprovada em `docs/specs/00-spec.md` e tarefa correspondente no Kanban (`.alicerce/kanban.json`).
-2. **Respeite o Escopo Negativo**: nunca implemente funcionalidades listadas fora do escopo ou invente requisitos não solicitados.
-3. **1 Tarefa Atômica por vez**: trabalhe uma tarefa do Kanban por ciclo, vinculando código e testes aos IDs de requisito (`REQ-xx`).
-4. **Segredos e `.env` proibidos**: nunca leia, imprima, exponha em logs ou versione `.env`, chaves privadas (`*.pem`, `*.key`) ou credenciais reais. Use apenas `.env.example` com placeholders.
-5. **Proibido burlar Quality Gates**: nunca desabilite testes, linters, hooks ou regras de segurança para fazer um check passar.
-6. **Política `.gitignore`**: mantenha `.gitignore` atualizado e audite `git status` / `git ls-files` antes de qualquer commit ou push.
+1. **Constituição & Spec antes de código**: respeite `docs/constitution.md`, `docs/steering.md`, `docs/specs/00-spec.md` e features em `docs/specs/<slug>/` antes de codar.
+2. **Escopo Negativo e Ambiguidades**: nunca implemente itens fora do escopo; marque lacunas como `[NEEDS CLARIFICATION]` e resolva via `sdd-clarify` (`alicerce spec analyze`).
+3. **Kanban com Guardrails (WIP, `blockedBy`, Tamanho)**: trabalhe 1 tarefa por vez respeitando `in_progress <= 3` e `human_review` obrigatório para tamanhos `M/L/XL`.
+4. **Segredos e `.env` proibidos**: nunca leia, imprima ou versione `.env` ou chaves privadas (`*.pem`, `*.key`); use apenas `.env.example`.
+5. **Proibido burlar Quality Gates**: nunca desabilite testes, guardrails ou verificações de segurança.
+6. **Contexto mínimo & `.gitignore`**: use `alicerce context` / `alicerce compact --` para poupar tokens e audite `.gitignore` + `git ls-files` antes de commitar.
 
 ## Comandos Verificáveis
 
 ```bash
-npm test                               # Suíte de testes automatizados (node --test)
-node bin/alicerce.mjs doctor           # Diagnóstico de ambiente, stacks e harnesses
-node bin/alicerce.mjs gate pre-commit  # Trava rápida (segredos + .gitignore)
-node bin/alicerce.mjs gate all         # Gate completo (segredos, segurança, compatibilidade, testes)
-node bin/alicerce.mjs sync-harnesses   # Valida e sincroniza .agents/skills e .claude/skills
-node bin/alicerce.mjs studio           # Sobe o Alicerce Studio em http://127.0.0.1:4173
+npm test                                    # Suíte automatizada (node --test)
+node bin/alicerce.mjs doctor                # Diagnóstico (stacks, harnesses, constituição, ledger)
+node bin/alicerce.mjs spec analyze          # Consistência cruzada REQ-xx / Kanban / EARS
+node bin/alicerce.mjs context <path>        # Context pack enxuto com budget de tokens
+node bin/alicerce.mjs compact -- <cmd>      # Executa e compacta saída (60-90% menos tokens)
+node bin/alicerce.mjs gate all              # Gate completo (segredos, segurança, compatibilidade, testes)
+node bin/alicerce.mjs ledger verify         # Verifica integridade SHA-256 do Evidence Ledger
+node bin/alicerce.mjs studio                # Interface Web local em http://127.0.0.1:4173
 ```
 
-## Fluxo SDD em 5 Fases
+## Índice de Skills (`.agents/skills/` ↔ `.claude/skills/`)
 
-1. **Bootstrap (`project-init`)**: validar ambiente, `.gitignore`, hooks e harnesses.
-2. **Especificação (`sdd-interview`)**: preencher os 5 blocos em `docs/specs/00-spec.md`.
-3. **Arquitetura & Threat Model (`sdd-architecture`)**: definir ADRs, contratos, Threat Model e popular `.alicerce/kanban.json`.
-4. **Design Handoff (`sdd-design-handoff`)**: estruturar prompts/tokens visuais e checklist WCAG em `docs/design/`.
-5. **Implementação & QA (`sdd-implement` → `test-guided-qa` → `release-publish`)**: TDD, verificação de segurança/compatibilidade, QA guiado e publicação segura.
-
-## Índice de Skills (`.agents/skills/`)
-
-- **Bootstrap & Mentoria**: `project-init`, `harness-sync`, `teacher-mentor` (`/helpchat` somente-leitura)
-- **SDD & Design**: `sdd-interview`, `sdd-architecture`, `sdd-design-handoff`, `sdd-implement`
-- **Segurança**: `sec-secrets-gitignore`, `sec-owasp-audit`, `sec-deps-supply-chain`, `sec-pre-release-gate`
-- **Compatibilidade**: `compat-matrix-check`, `a11y-perf-check`
-- **Testes & Release**: `test-strategy-tdd`, `test-guided-qa`, `release-publish`
+- **Bootstrap & Orquestração**: `project-init`, `harness-sync`, `teacher-mentor` (`/helpchat`), `subagent-orchestrator`
+- **SDD, Clarificação & Design**: `sdd-interview`, `sdd-clarify`, `sdd-architecture`, `sdd-design-handoff`, `sdd-implement`, `sdd-bugfix`
+- **Segurança & Revisão**: `sec-secrets-gitignore`, `sec-owasp-audit`, `sec-deps-supply-chain`, `sec-pre-release-gate`, `code-review-simplify`
+- **Compatibilidade, Testes & Release**: `compat-matrix-check`, `a11y-perf-check`, `test-strategy-tdd`, `test-guided-qa`, `release-publish`

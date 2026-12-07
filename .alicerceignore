@@ -4,6 +4,7 @@ node_modules/
 dist/
 build/
 .alicerce/reports/
+.alicerce/ledger.jsonl
 coverage/
 .venv/
 venv/

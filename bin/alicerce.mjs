@@ -7,12 +7,28 @@ import { checkGitignore } from '../core/checks/gitignore.mjs';
 import { checkSecrets } from '../core/checks/secrets.mjs';
 import { checkSecurity } from '../core/checks/security.mjs';
 import { checkTests } from '../core/checks/tests.mjs';
+import { runCompacted } from '../core/compactor.mjs';
+import { buildContextPack, createMicroSpec } from '../core/context.mjs';
 import { detectProject } from '../core/detector.mjs';
+import { createFeature, listFeatures, verifyFeature } from '../core/features.mjs';
 import { GATE_PROFILES, runGate } from '../core/gates.mjs';
+import { syncKanbanWithGithub } from '../core/github-sync.mjs';
+import { evaluateCommand } from '../core/guard.mjs';
 import { syncHarnesses, validateHarnesses } from '../core/harnesses.mjs';
-import { addTask, getColumnLabel, getKanbanStats, loadKanban, moveTask } from '../core/kanban.mjs';
+import {
+  addTask,
+  approveTask,
+  escalateTask,
+  getColumnLabel,
+  getKanbanStats,
+  loadKanban,
+  moveTask,
+} from '../core/kanban.mjs';
+import { readLedger, verifyLedger } from '../core/ledger.mjs';
 import { initScaffold } from '../core/scaffold.mjs';
+import { analyzeSpecs } from '../core/spec-analyzer.mjs';
 import { isGitRepo } from '../core/utils.mjs';
+import { cleanWorktrees, finishWorktree, listWorktrees, startWorktree } from '../core/worktree.mjs';
 import { startStudioServer } from '../studio/server.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,9 +39,14 @@ const VERSION = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8')).version;
 function parseArgs(argv) {
   const positionals = [];
   const flags = {};
+  const passthrough = [];
 
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
+    if (token === '--') {
+      passthrough.push(...argv.slice(i + 1));
+      break;
+    }
     if (token.startsWith('--')) {
       const eq = token.indexOf('=');
       if (eq !== -1) {
@@ -49,7 +70,7 @@ function parseArgs(argv) {
     }
   }
 
-  return { positionals, flags };
+  return { positionals, flags, passthrough };
 }
 
 function printCheckResult(result) {
@@ -74,22 +95,31 @@ function printHelp() {
 Uso:
   alicerce <comando> [opções]
 
-Comandos:
-  init [dir] [--force] [--no-hooks]     Inicializa o scaffold SDD em um diretório
-  doctor [--json]                       Diagnostica ambiente, stacks e integridade multi-harness
-  detect [--json]                       Lista stacks detectadas e ferramentas instaladas
-  check <tipo> [--staged] [--deep]      Executa auditoria específica:
-                                        secrets | gitignore | security | compat | tests
-  gate [pre-commit|pre-push|all]        Executa portão de qualidade (padrão: all)
-  sync-harnesses [--check] [--json]     Valida e sincroniza .agents/skills e .claude/skills
-  kanban <list|add|move|stats>          Gerencia o quadro Kanban (.alicerce/kanban.json)
-  studio [--port 4173] [--host 127.0.0.1] Inicia a interface web local do Alicerce Studio
-  help                                  Mostra esta ajuda
-  --version                             Mostra a versão`);
+Comandos Core & Auditoria:
+  init [dir] [--force] [--no-hooks]         Inicializa scaffold SDD v2 no diretório
+  doctor [--json]                           Diagnostica ambiente, stacks, harnesses e ledger
+  detect [--json]                           Lista stacks detectadas e ferramentas instaladas
+  check <secrets|gitignore|security|compat|tests> [--staged] [--deep]
+  gate [pre-commit|pre-push|all] [--deep]   Executa portão de qualidade + grava no Ledger
+  sync-harnesses [--check] [--json]         Valida e sincroniza .agents/skills e .claude/skills
+
+SDD v2 (Spec Kit + Specly + SpecDD):
+  feature <new|list|verify> [slug]          Gerencia pacotes de feature (EARS/design/tasks)
+  sdd new <caminho> [--force]               Cria micro-spec .sdd co-localizada ao módulo
+  context [caminho] [--feature s] [--budget 4000]  Monta context pack mínimo + tokens
+  spec analyze [--json]                     Analisa ambiguidades e rastreabilidade REQ-xx
+
+Kanban v2, Subagentes & Economia de Tokens:
+  kanban <list|stats|add|move|approve|escalate|sync-github>
+  worktree <start|list|finish|clean> [ID]   Gerencia Git worktrees isolados por tarefa
+  compact [--max-lines 40] -- <cmd> [...]   Executa comando com compactação estilo RTK
+  guard "<comando>" [--json]                Avalia risco de comando (ALLOW/WARN/BLOCK)
+  ledger [list|verify|stats] [--json]       Audita trilha SHA-256 e economia de tokens
+  studio [--port 4173] [--host 127.0.0.1]   Sobe o Alicerce Studio Web local`);
 }
 
 async function main() {
-  const { positionals, flags } = parseArgs(process.argv.slice(2));
+  const { positionals, flags, passthrough } = parseArgs(process.argv.slice(2));
   const cmd = positionals[0];
   const rootDir = path.resolve(flags.cwd || process.cwd());
   const asJson = Boolean(flags.json);
@@ -114,7 +144,7 @@ async function main() {
       console.log(JSON.stringify(res, null, 2));
       return;
     }
-    console.log(`Alicerce inicializado em: ${res.targetDir}`);
+    console.log(`Alicerce v${VERSION} inicializado em: ${res.targetDir}`);
     console.log(`Stacks detectadas: ${res.stacks.length ? res.stacks.join(', ') : 'genérico'}`);
     console.log(`Arquivos criados: ${res.created.length} | Preservados: ${res.skipped.length}`);
     console.log(`Skills sincronizadas: ${res.skillsCount} (${res.harnesses.mode})`);
@@ -145,6 +175,9 @@ async function main() {
     const detected = detectProject(rootDir);
     const harnesses = validateHarnesses(rootDir);
     const gitignoreRes = checkGitignore(rootDir, detected);
+    const ledgerCheck = verifyLedger(rootDir);
+    const hasConstitution = fs.existsSync(path.join(rootDir, 'docs', 'constitution.md'));
+    const hasSteering = fs.existsSync(path.join(rootDir, 'docs', 'steering.md'));
     const hooksExist = isGitRepo(rootDir)
       ? fs.existsSync(path.join(rootDir, '.git', 'hooks', 'pre-commit'))
       : null;
@@ -152,16 +185,21 @@ async function main() {
     const healthy =
       harnesses.findings.every((f) => f.severity !== 'HIGH' && f.severity !== 'CRITICAL') &&
       harnesses.syncState.synced &&
-      gitignoreRes.status === 'pass';
+      gitignoreRes.status === 'pass' &&
+      ledgerCheck.valid;
 
     const payload = {
       status: healthy ? 'pass' : 'fail',
+      version: VERSION,
       nodeVersion: process.versions.node,
       stacks: detected.stacks,
       skillsCount: harnesses.skills.length,
       validSkills: harnesses.skills.filter((s) => s.valid).length,
       claudeSync: harnesses.syncState,
       gitignoreStatus: gitignoreRes.status,
+      hasConstitution,
+      hasSteering,
+      ledger: ledgerCheck,
       hooksInstalled: hooksExist,
       findings: [...gitignoreRes.findings, ...harnesses.findings],
     };
@@ -169,12 +207,14 @@ async function main() {
     if (asJson) {
       console.log(JSON.stringify(payload, null, 2));
     } else {
-      console.log(`=== Alicerce Doctor (${payload.status.toUpperCase()}) ===`);
+      console.log(`=== Alicerce Doctor v${VERSION} (${payload.status.toUpperCase()}) ===`);
       console.log(`Node.js: ${payload.nodeVersion}`);
       console.log(`Stacks: ${payload.stacks.join(', ') || 'nenhuma'}`);
       console.log(`Skills válidas: ${payload.validSkills}/${payload.skillsCount}`);
       console.log(`Claude sync: ${payload.claudeSync.synced ? 'OK' : 'FALHA'} (${payload.claudeSync.detail})`);
       console.log(`.gitignore: ${payload.gitignoreStatus.toUpperCase()}`);
+      console.log(`Constituição / Steering: ${hasConstitution ? 'OK' : 'ausente'} / ${hasSteering ? 'OK' : 'ausente'}`);
+      console.log(`Evidence Ledger: ${ledgerCheck.valid ? 'ÍNTEGRO' : 'CORROMPIDO'} (${ledgerCheck.totalEntries} registros, ${ledgerCheck.tokensSavedTotal} tokens economizados)`);
       if (hooksExist !== null) {
         console.log(`Git pre-commit hook: ${hooksExist ? 'instalado' : 'ausente'}`);
       }
@@ -258,9 +298,211 @@ async function main() {
       for (const c of report.checks) {
         printCheckResult(c);
       }
-      console.log('\nRelatório salvo em .alicerce/reports/latest.json');
+      console.log('\nRelatório salvo em .alicerce/reports/latest.json (registrado no Ledger SHA-256).');
     }
     process.exitCode = report.status === 'pass' ? 0 : 1;
+    return;
+  }
+
+  if (cmd === 'feature') {
+    const sub = positionals[1] || 'list';
+    if (sub === 'list') {
+      const features = listFeatures(rootDir);
+      if (asJson) {
+        console.log(JSON.stringify({ features }, null, 2));
+      } else if (features.length === 0) {
+        console.log('Nenhuma feature em docs/specs/<slug>/ ainda. Crie com: alicerce feature new <slug>');
+      } else {
+        for (const f of features) {
+          console.log(`- ${f.slug} [${f.status.toUpperCase()}] EARS=${f.earsCount} tasks=${f.tasks.completed}/${f.tasks.total} (${f.percent}%)`);
+        }
+      }
+      return;
+    }
+    if (sub === 'new') {
+      const slug = positionals[2];
+      const res = createFeature(rootDir, slug, {
+        title: flags.title,
+        dryRun: Boolean(flags['dry-run']),
+        force: Boolean(flags.force),
+      });
+      if (asJson) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(
+          res.dryRun
+            ? `[DRY-RUN] Plano para feature "${res.slug}":`
+            : `Feature "${res.slug}" criada em ${res.featureDir}:`
+        );
+        for (const p of res.planned) console.log(`  - ${p.action}: ${p.path}`);
+      }
+      return;
+    }
+    if (sub === 'verify') {
+      const slug = positionals[2];
+      const res = verifyFeature(rootDir, slug);
+      if (asJson) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`Feature "${res.slug}": ${res.status.toUpperCase()} | EARS=${res.earsCount} | Clarifications=${res.clarifications} | Tasks=${res.tasks.completed}/${res.tasks.total}`);
+        for (const f of res.findings) console.log(`  - [${f.severity}] ${f.file}: ${f.message}`);
+      }
+      process.exitCode = res.status === 'pass' ? 0 : 1;
+      return;
+    }
+    console.error('Uso: alicerce feature <new|list|verify> [slug]');
+    process.exitCode = 2;
+    return;
+  }
+
+  if (cmd === 'sdd') {
+    const sub = positionals[1];
+    if (sub === 'new' && positionals[2]) {
+      const res = createMicroSpec(rootDir, positionals[2], { force: Boolean(flags.force) });
+      console.log(JSON.stringify(res, null, 2));
+      process.exitCode = res.created || !flags.strict ? 0 : 1;
+      return;
+    }
+    console.error('Uso: alicerce sdd new <caminho> [--force]');
+    process.exitCode = 2;
+    return;
+  }
+
+  if (cmd === 'context') {
+    const targetPath = positionals[1] || '.';
+    const budget = flags.budget ? Number(flags.budget) : 4000;
+    const pack = buildContextPack(rootDir, targetPath, {
+      feature: flags.feature || null,
+      budget,
+    });
+    if (asJson) {
+      console.log(JSON.stringify(pack, null, 2));
+      return;
+    }
+    console.log(`=== Context Pack para "${pack.target}" ===`);
+    console.log(
+      `Tokens estimados: ${pack.totalTokensEst} / ${pack.budget} (${pack.withinBudget ? 'DENTRO DO BUDGET' : `EXCEDE em ${pack.overflowTokens}`})`
+    );
+    console.log('Fontes carregadas:');
+    for (const s of pack.sources) {
+      console.log(`  - [${s.kind}] ${s.path} (~${s.tokensEst} tokens)`);
+    }
+    if (flags.print) {
+      console.log('\n' + pack.promptText);
+    }
+    return;
+  }
+
+  if (cmd === 'spec') {
+    const sub = positionals[1];
+    if (sub === 'analyze') {
+      const report = analyzeSpecs(rootDir);
+      if (asJson) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(`=== Spec Analyze -> ${report.status.toUpperCase()} ===`);
+        console.log(
+          `Requisitos: ${report.requirementsCount} (MUST=${report.mustRequirementsCount}, cobertos=${report.mustCoveredCount}/${report.mustRequirementsCount} -> ${report.coveragePercent}%) | Features=${report.featuresCount} | Ambiguidades=${report.ambiguitiesCount}`
+        );
+        for (const f of report.findings) {
+          console.log(`  - [${f.severity}] ${f.file}: ${f.message}`);
+          if (f.remediation) console.log(`    Ação: ${f.remediation}`);
+        }
+      }
+      process.exitCode = report.status === 'pass' ? 0 : 1;
+      return;
+    }
+    console.error('Uso: alicerce spec analyze [--json]');
+    process.exitCode = 2;
+    return;
+  }
+
+  if (cmd === 'ledger') {
+    const sub = positionals[1] || 'list';
+    if (sub === 'verify') {
+      const res = verifyLedger(rootDir);
+      if (asJson) console.log(JSON.stringify(res, null, 2));
+      else {
+        console.log(`Evidence Ledger: ${res.valid ? 'ÍNTEGRO' : 'CORROMPIDO'} | Registros=${res.totalEntries} | Tokens economizados=${res.tokensSavedTotal}`);
+        for (const e of res.errors) console.log(`  - Linha ${e.line}: ${e.message}`);
+      }
+      process.exitCode = res.valid ? 0 : 1;
+      return;
+    }
+    if (sub === 'stats') {
+      const res = verifyLedger(rootDir);
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    const entries = readLedger(rootDir, { limit: Number(flags.limit || 25) });
+    console.log(JSON.stringify({ entries }, null, 2));
+    return;
+  }
+
+  if (cmd === 'guard') {
+    const commandStr = positionals.slice(1).join(' ');
+    const res = evaluateCommand(commandStr);
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`[${res.decision}] (${res.rule}) ${res.reason}`);
+    }
+    process.exitCode = res.decision === 'BLOCK' ? 1 : 0;
+    return;
+  }
+
+  if (cmd === 'compact') {
+    const cmdTokens = passthrough.length > 0 ? passthrough : positionals.slice(1);
+    if (cmdTokens.length === 0) {
+      console.error('Uso: alicerce compact [--max-lines 40] -- <comando> [args...]');
+      process.exitCode = 2;
+      return;
+    }
+    const res = runCompacted(cmdTokens[0], cmdTokens.slice(1), {
+      cwd: rootDir,
+      maxLines: Number(flags['max-lines'] || 40),
+    });
+    if (asJson) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(res.output);
+      console.error(
+        `\n[alicerce compact] ${res.rawTokensEst} -> ${res.compactTokensEst} tokens (-${res.savedPercent}%, economizados ~${res.savedTokensEst})`
+      );
+    }
+    process.exitCode = res.status;
+    return;
+  }
+
+  if (cmd === 'worktree') {
+    const sub = positionals[1] || 'list';
+    if (sub === 'list') {
+      const items = listWorktrees(rootDir);
+      console.log(JSON.stringify({ worktrees: items }, null, 2));
+      return;
+    }
+    if (sub === 'start') {
+      const taskId = positionals[2];
+      const res = startWorktree(rootDir, taskId, { base: flags.base || 'HEAD' });
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    if (sub === 'finish') {
+      const taskId = positionals[2];
+      const res = finishWorktree(rootDir, taskId, {
+        remove: Boolean(flags.remove),
+        skipGate: Boolean(flags['skip-gate']),
+      });
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    if (sub === 'clean') {
+      const res = cleanWorktrees(rootDir);
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    console.error('Uso: alicerce worktree <start|list|finish|clean> [TASK-ID]');
+    process.exitCode = 2;
     return;
   }
 
@@ -275,18 +517,20 @@ async function main() {
       console.log(`Kanban: ${kb.projectName} (${kb.tasks.length} tarefas)`);
       for (const col of kb.columns) {
         const items = kb.tasks.filter((t) => t.column === col);
-        console.log(`\n[${getColumnLabel(col)}] (${items.length})`);
+        const limit = kb.policies?.wipLimits?.[col];
+        const wipInfo = limit && col !== 'done' ? ` WIP ${items.length}/${limit}` : ` (${items.length})`;
+        console.log(`\n[${getColumnLabel(col)}]${wipInfo}`);
         for (const t of items) {
           const reqs = t.reqIds?.length ? ` (${t.reqIds.join(', ')})` : '';
-          console.log(`  - ${t.id} [${t.priority}] ${t.title}${reqs}`);
+          const deps = t.blockedBy?.length ? ` [blockedBy: ${t.blockedBy.join(',')}]` : '';
+          console.log(`  - ${t.id} [${t.priority}/${String(t.size || 's').toUpperCase()}] ${t.title}${reqs}${deps}`);
         }
       }
       return;
     }
     if (sub === 'stats') {
       const kb = loadKanban(rootDir);
-      const stats = getKanbanStats(kb);
-      console.log(JSON.stringify(stats, null, 2));
+      console.log(JSON.stringify(getKanbanStats(kb), null, 2));
       return;
     }
     if (sub === 'add') {
@@ -295,8 +539,11 @@ async function main() {
         description: flags.description || '',
         column: flags.column || 'backlog',
         priority: flags.priority || 'medium',
+        size: flags.size || 's',
         phase: flags.phase || 'implement',
         req: flags.req || '',
+        blockedBy: flags['blocked-by'] || '',
+        force: Boolean(flags.force),
       });
       console.log(JSON.stringify(task, null, 2));
       return;
@@ -304,11 +551,35 @@ async function main() {
     if (sub === 'move') {
       const id = positionals[2];
       const col = positionals[3];
-      const task = moveTask(rootDir, id, col);
+      const task = moveTask(rootDir, id, col, { force: Boolean(flags.force) });
       console.log(JSON.stringify(task, null, 2));
       return;
     }
-    console.error('Uso: alicerce kanban <list|stats|add|move>');
+    if (sub === 'approve') {
+      const id = positionals[2];
+      const task = approveTask(rootDir, id, {
+        reviewer: flags.reviewer || 'human',
+        moveToDone: Boolean(flags.done),
+      });
+      console.log(JSON.stringify(task, null, 2));
+      return;
+    }
+    if (sub === 'escalate') {
+      const id = positionals[2];
+      const task = escalateTask(rootDir, id, { reason: flags.reason || '' });
+      console.log(JSON.stringify(task, null, 2));
+      return;
+    }
+    if (sub === 'sync-github') {
+      const direction = flags.push ? 'push' : flags.pull ? 'pull' : 'both';
+      const res = syncKanbanWithGithub(rootDir, {
+        dryRun: Boolean(flags['dry-run']),
+        direction,
+      });
+      console.log(JSON.stringify(res, null, 2));
+      return;
+    }
+    console.error('Uso: alicerce kanban <list|stats|add|move|approve|escalate|sync-github>');
     process.exitCode = 2;
     return;
   }
