@@ -1,0 +1,86 @@
+name: Alicerce Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  core-gates:
+    name: Core Gates (Dogfooding + Suite de Testes)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Doctor, Harness Sync & Gate All
+        run: |
+          node ./bin/alicerce.mjs doctor
+          node ./bin/alicerce.mjs sync-harnesses --check
+          node ./bin/alicerce.mjs gate all
+
+  deep-security:
+    name: Deep Security (Gitleaks, Semgrep SAST, Trivy SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Semgrep SAST (OWASP Top 10 & Security Audit)
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/security-audit
+
+      - name: Trivy Filesystem & Dependency Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+  e2e-and-a11y:
+    name: E2E & Accessibility (Conditional Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Playwright Configuration
+        id: pw
+        run: |
+          if ls playwright.config.* 1>/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install & Run Playwright
+        if: steps.pw.outputs.enabled == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test

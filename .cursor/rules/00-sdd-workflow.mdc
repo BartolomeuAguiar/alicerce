@@ -1,0 +1,10 @@
+---
+description: Fluxo SDD, contratos de código, testes e gates do Alicerce ao editar código-fonte
+globs: ["src/**/*", "core/**/*", "bin/**/*", "studio/**/*", "tests/**/*"]
+alwaysApply: false
+---
+
+- Antes de implementar, confirme que a tarefa existe em `.alicerce/kanban.json` e segue `docs/specs/00-spec.md` sem violar o escopo negativo.
+- Mantenha código desacoplado, sem segredos hardcoded, sem paths absolutos de máquina e sem `innerHTML` não sanitizado.
+- Toda variável de ambiente lida no código deve estar documentada em `.env.example`.
+- Adicione ou atualize testes em `tests/` cobrindo o comportamento alterado e valide com `node bin/alicerce.mjs gate all`.

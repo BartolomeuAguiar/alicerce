@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ -f "./bin/alicerce.mjs" ]; then
+  exec node "./bin/alicerce.mjs" gate pre-commit
+elif command -v alicerce >/dev/null 2>&1; then
+  exec alicerce gate pre-commit
+else
+  echo "[alicerce] Aviso: CLI 'alicerce' não encontrada no PATH; instale/linke para ativar o gate pre-commit." >&2
+  exit 0
+fi

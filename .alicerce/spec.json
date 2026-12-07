@@ -1,0 +1,43 @@
+{
+  "projectName": "alicerce",
+  "updatedAt": "2026-12-07T17:15:00.000Z",
+  "blocks": {
+    "purposeAndPain": "Evitar retrabalho, desperdício de tokens e falhas graves no vibe coding comum combinando SDD estruturado com travas determinísticas de segurança, compatibilidade e testes.",
+    "audienceAndSuccess": "Desenvolvedores usando Antigravity, Claude Code, Cursor, Codex e Copilot. Sucesso quando alicerce init prepara qualquer repo com gates verdes e Studio funcional.",
+    "rulesAndNegativeScope": "Regras: Spec antes de código, 1 tarefa por vez, .gitignore obrigatório, checks zero-token locais. FORA DA V1: SaaS multi-tenant, telemetria externa, dependências npm no núcleo.",
+    "prioritiesAndRequirements": "MUST: REQ-01 Multi-Harness + 16 Skills, REQ-02 CLI Determinística, REQ-03 Init + Hooks, REQ-04 Studio Web Local, REQ-05 GitHub Actions CI.",
+    "designAndNfrs": "Node.js >=22 ESM puro, UI acessível WCAG 2.1 AA sem build step, bind exclusivo em 127.0.0.1 com CSP estrita e pre-commit < 1s."
+  },
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "title": "Contrato universal AGENTS.md + 16 skills SKILL.md multi-harness",
+      "priority": "MUST",
+      "acceptance": "alicerce sync-harnesses --check aprova todas as skills e .claude/skills"
+    },
+    {
+      "id": "REQ-02",
+      "title": "CLI determinística multi-stack (secrets, gitignore, security, compat, tests)",
+      "priority": "MUST",
+      "acceptance": "alicerce gate all detecta stacks e bloqueia achados CRITICAL/HIGH"
+    },
+    {
+      "id": "REQ-03",
+      "title": "Inicializador alicerce init com templates SDD e Git hooks",
+      "priority": "MUST",
+      "acceptance": "alicerce init gera estrutura completa sem sobrescrever arquivos existentes"
+    },
+    {
+      "id": "REQ-04",
+      "title": "Alicerce Studio Web local (Planejador, Kanban, Auditoria, Skills/Professor)",
+      "priority": "MUST",
+      "acceptance": "API e SPA respondem com headers seguros e zero path traversal"
+    },
+    {
+      "id": "REQ-05",
+      "title": "Workflow GitHub Actions CI (Core + Gitleaks/Semgrep/Trivy + Playwright)",
+      "priority": "MUST",
+      "acceptance": "Workflow com permissions contents: read e execução automática de gates"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "projectName": "alicerce",
+  "updatedAt": "2026-12-07T17:21:57.162Z",
+  "columns": [
+    "backlog",
+    "spec",
+    "in_progress",
+    "verify",
+    "done"
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Fundação, política .gitignore e contrato multi-harness (AGENTS.md + CLAUDE.md + Cursor)",
+      "description": "Criar estrutura base zero-dependência e contratos portáteis.",
+      "column": "done",
+      "priority": "high",
+      "phase": "bootstrap",
+      "reqIds": [
+        "REQ-01"
+      ],
+      "createdAt": "2026-12-07T17:10:00.000Z",
+      "updatedAt": "2026-12-07T17:15:00.000Z"
+    },
+    {
+      "id": "TASK-002",
+      "title": "Biblioteca de 16 skills portáteis SKILL.md e symlink .claude/skills",
+      "description": "Cobrir SDD, Agente Professor (/helpchat), Segurança, Compatibilidade, Testes e Release.",
+      "column": "done",
+      "priority": "high",
+      "phase": "spec",
+      "reqIds": [
+        "REQ-01"
+      ],
+      "createdAt": "2026-12-07T17:10:00.000Z",
+      "updatedAt": "2026-12-07T17:15:00.000Z"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Engine CLI determinística multi-stack (secrets, gitignore, security, compat, tests, gates, init)",
+      "description": "Implementar detectores, checks, orquestrador de gates e comando init.",
+      "column": "done",
+      "priority": "high",
+      "phase": "implement",
+      "reqIds": [
+        "REQ-02",
+        "REQ-03"
+      ],
+      "createdAt": "2026-12-07T17:10:00.000Z",
+      "updatedAt": "2026-12-07T17:15:00.000Z"
+    },
+    {
+      "id": "TASK-004",
+      "title": "Alicerce Studio Web local (Planejador SDD, Kanban, Auditoria e Skills/Professor)",
+      "description": "Servidor HTTP local seguro + SPA acessível sem etapa de build.",
+      "column": "done",
+      "priority": "high",
+      "phase": "implement",
+      "reqIds": [
+        "REQ-04"
+      ],
+      "createdAt": "2026-12-07T17:10:00.000Z",
+      "updatedAt": "2026-12-07T17:15:00.000Z"
+    },
+    {
+      "id": "TASK-005",
+      "title": "Templates SDD, Git Hooks e GitHub Actions CI + Suíte de Testes",
+      "description": "Validar todos os módulos via node --test e auto-auditoria.",
+      "column": "done",
+      "priority": "high",
+      "phase": "verify",
+      "reqIds": [
+        "REQ-05"
+      ],
+      "createdAt": "2026-12-07T17:10:00.000Z",
+      "updatedAt": "2026-12-07T17:21:57.161Z"
+    }
+  ]
+}

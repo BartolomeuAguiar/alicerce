@@ -1,0 +1,69 @@
+# Segredos e credenciais (nunca commitar)
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+certs/
+credentials.json
+*secret*key*
+
+# Dados locais, bancos e logs
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.log
+logs/
+tmp/
+*.tmp
+
+# Node / JS / TS
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.vite/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Go (preserva bin/alicerce.mjs neste repositório)
+*.exe
+*.out
+*.test
+coverage.*
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins*
+**/ephemeral/
+**/generated_plugins.cmake
+**/GeneratedPluginRegistrant.*
+**/Generated.xcconfig
+*.iml
+
+# IDEs e Sistema Operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+
+# Relatórios efêmeros do Alicerce
+.alicerce/reports/

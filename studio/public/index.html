@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alicerce Studio — Vibe Coding Sólido &amp; SDD</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◆</span>
+      <div>
+        <h1>Alicerce Studio</h1>
+        <p class="subtitle" id="project-meta">Carregando projeto...</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge" id="stacks-badge">Stacks: ...</span>
+      <span class="badge" id="harness-badge">Harnesses: ...</span>
+      <button type="button" class="btn btn-secondary" id="theme-toggle" aria-label="Alternar tema claro/escuro">
+        Alternar Tema
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Módulos do Alicerce Studio">
+    <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="planner">
+      1. Planejador SDD
+    </button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="kanban">
+      2. Kanban SDD
+    </button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="audit">
+      3. Central de Auditoria
+    </button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="skills">
+      4. Skills &amp; Professor
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: PLANEJADOR SDD -->
+    <section id="tab-planner" class="tab-panel active" role="tabpanel">
+      <div class="panel-header">
+        <div>
+          <h2>Planejador SDD — Os 5 Blocos</h2>
+          <p>Defina o problema, o escopo negativo e os NFRs antes de gerar código. Salva diretamente em <code>docs/specs/00-spec.md</code>.</p>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="save-spec-btn">Salvar Spec (00-spec.md)</button>
+          <span class="status-msg" id="spec-status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="planner-grid">
+        <form id="spec-form" class="card form-stack">
+          <div class="field">
+            <label for="spec-project-name">Nome do Projeto</label>
+            <input type="text" id="spec-project-name" placeholder="Ex.: Meu App Sólido">
+          </div>
+
+          <div class="field">
+            <label for="block-pain">1. Propósito e Dor (Por que existe?)</label>
+            <textarea id="block-pain" rows="3" placeholder="Qual problema real resolve e como é feito hoje sem o sistema?"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="block-audience">2. Público-Alvo e Critério de Sucesso</label>
+            <textarea id="block-audience" rows="3" placeholder="Quem usa e qual resultado mensurável prova sucesso na v1?"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="block-rules">3. Regras de Negócio e Escopo Negativo (O que fica FORA da v1)</label>
+            <textarea id="block-rules" rows="4" placeholder="Liste regras essenciais e o que NÃO deve ser inventado na v1."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="block-priorities">4. Prioridades MoSCoW e Requisitos (REQ-xx)</label>
+            <textarea id="block-priorities" rows="3" placeholder="MUST: núcleo mínimo. SHOULD/COULD: melhorias futuras."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="block-nfrs">5. Visual, Stack e Requisitos Não-Funcionais (Segurança, Compatibilidade, WCAG)</label>
+            <textarea id="block-nfrs" rows="4" placeholder="Plataformas alvo, stack, proteção de dados/PII, acessibilidade WCAG 2.1 AA, performance."></textarea>
+          </div>
+        </form>
+
+        <aside class="card prompt-box">
+          <h3>Gerador de Prompt Multi-Harness</h3>
+          <p>Monta um prompt enxuto com referência à spec e regras do contrato para economizar tokens.</p>
+
+          <div class="field">
+            <label for="harness-select">Harness / IDE de Destino</label>
+            <select id="harness-select">
+              <option value="antigravity">Google Antigravity</option>
+              <option value="claude-code">Claude Code</option>
+              <option value="cursor">Cursor</option>
+              <option value="codex">OpenAI Codex</option>
+              <option value="copilot">GitHub Copilot</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="phase-select">Fase do Fluxo</label>
+            <select id="phase-select">
+              <option value="architecture">Arquitetura + ADR + Threat Model</option>
+              <option value="design">Design Handoff (Stitch / Tokens / WCAG)</option>
+              <option value="implement">Implementar próxima tarefa do Kanban</option>
+              <option value="audit">Auditoria Completa (Segurança + Compatibilidade + Testes)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="generated-prompt">Prompt Gerado</label>
+            <textarea id="generated-prompt" rows="12" readonly></textarea>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary" id="copy-prompt-btn">Copiar Prompt</button>
+            <span class="status-msg" id="copy-status" aria-live="polite"></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: KANBAN SDD -->
+    <section id="tab-kanban" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Painel Kanban SDD</h2>
+          <p>Implemente uma tarefa atômica por vez mantendo vínculo com os requisitos <code>REQ-xx</code>.</p>
+        </div>
+        <div class="progress-wrap">
+          <span id="kanban-progress-label">0% concluído</span>
+          <div class="progress-bar" aria-hidden="true">
+            <div class="progress-fill" id="kanban-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <form id="kanban-add-form" class="card inline-form">
+        <div class="field">
+          <label for="task-title">Nova Tarefa Atômica</label>
+          <input type="text" id="task-title" required placeholder="Ex.: Implementar validação de entrada REQ-02">
+        </div>
+        <div class="field">
+          <label for="task-req">Requisito(s)</label>
+          <input type="text" id="task-req" placeholder="REQ-01, REQ-02">
+        </div>
+        <div class="field">
+          <label for="task-priority">Prioridade</label>
+          <select id="task-priority">
+            <option value="high">Alta (MUST)</option>
+            <option value="medium" selected>Média (SHOULD)</option>
+            <option value="low">Baixa (COULD)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Adicionar Card</button>
+      </form>
+
+      <div class="kanban-board" id="kanban-board"></div>
+    </section>
+
+    <!-- TAB 3: CENTRAL DE AUDITORIA -->
+    <section id="tab-audit" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Central de Auditoria (Segurança, Compatibilidade e Testes)</h2>
+          <p>Executa <code>alicerce gate all</code> localmente e exibe todos os achados por pilar e severidade.</p>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="run-gate-btn">Executar Auditoria Agora</button>
+          <span class="status-msg" id="audit-status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="pillars-grid" id="audit-pillars"></div>
+
+      <div class="card">
+        <div class="table-controls">
+          <h3>Achados Detalhados</h3>
+          <div class="field-inline">
+            <label for="severity-filter">Severidade:</label>
+            <select id="severity-filter">
+              <option value="ALL">Todas</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="INFO">INFO</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Severidade</th>
+                <th>Pilar</th>
+                <th>Arquivo</th>
+                <th>Descrição &amp; Ação Corretiva</th>
+              </tr>
+            </thead>
+            <tbody id="findings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SKILLS & AGENTE PROFESSOR -->
+    <section id="tab-skills" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-header">
+        <div>
+          <h2>Catálogo de Skills Multi-Harness &amp; Agente Professor</h2>
+          <p>16 skills padronizadas em <code>.agents/skills/</code> e espelhadas para Claude Code, Cursor, Codex e Copilot.</p>
+        </div>
+      </div>
+
+      <div class="card helpchat-card">
+        <h3>Agente Professor (<code>/helpchat</code> — Somente Leitura)</h3>
+        <p>Gere uma pergunta para tirar dúvidas sobre o código sem alterar arquivos nem poluir a conversa de implementação.</p>
+        <div class="inline-form">
+          <div class="field">
+            <label for="helpchat-question">Sua dúvida sobre o projeto</label>
+            <input type="text" id="helpchat-question" placeholder="Ex.: Como funciona a detecção de segredos em core/checks/secrets.mjs?">
+          </div>
+          <button type="button" class="btn btn-secondary" id="helpchat-copy-btn">Copiar Prompt do Professor</button>
+        </div>
+        <span class="status-msg" id="helpchat-status" aria-live="polite"></span>
+      </div>
+
+      <div class="field search-field">
+        <label for="skills-search">Filtrar Skills</label>
+        <input type="search" id="skills-search" placeholder="Busque por nome ou finalidade (ex.: security, sdd, test, compat)...">
+      </div>
+
+      <div class="skills-grid" id="skills-grid"></div>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

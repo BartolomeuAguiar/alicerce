@@ -1,0 +1,10 @@
+# Padrões ignorados pelo scanner do Alicerce (além dos padrões internos)
+node_modules/
+.git/
+dist/
+build/
+.alicerce/reports/
+coverage/
+.venv/
+venv/
+__pycache__/
