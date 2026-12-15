@@ -28,11 +28,12 @@ Conduza perguntas objetivas (agrupadas quando possível) cobrindo:
 ## Entrega Obrigatória ao Fim da Fase
 
 1. Grave a especificação em `docs/specs/00-spec.md` seguindo `templates/docs/00-spec.template.md`.
-2. Grave os 4 artefatos de modelagem em `docs/specs/01-models.md` seguindo `templates/docs/01-models.template.md` e as **melhores práticas de modelagem de sistema**:
+2. Grave os modelos em `docs/specs/01-models.md` seguindo `templates/docs/01-models.template.md` e as **melhores práticas de modelagem de sistema** (pode usar `proposeModelsFromSpec` / Studio como ponto de partida):
    - **Diagrama de Casos de Uso** (`mermaid` `flowchart LR` com atores, fronteira do sistema, `<<include>>` e `<<extend>>`).
    - **Diagrama de Classes** (`mermaid` `classDiagram` com coesão, visibilidade `+`/`-`/`#`, atributos, métodos e multiplicidades).
    - **Diagrama Entidade-Relacionamento (DER)** (`mermaid` `erDiagram` normalizado em 3FN com `PK`, `FK`, `UK` e cardinalidades).
    - **Modelo Entidade-Relacionamento (MER)** (dicionário de dados tabular com tipos, nulabilidade, `ON DELETE`/`ON UPDATE` e índices).
+   - **Diagramas UML Essenciais Complementares**: **Diagrama de Sequência** (`sequenceDiagram` — interação principal + erro) e **Diagrama de Estados** (`stateDiagram-v2` — ciclo de vida da entidade principal).
 3. **Exiba ao usuário ao fim da entrevista**:
    - O **Resumo dos Requisitos Levantados** (contagem de Obrigatórios vs. Opcionais, RF vs. RNF, O que DEVE fazer vs. O que NÃO deve fazer — use `alicerce spec summary`).
    - Os **4 modelos gerados** (Casos de Uso, Classes, DER e MER) para validação explícita antes de avançar para `sdd-architecture`.

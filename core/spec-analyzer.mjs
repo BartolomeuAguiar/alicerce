@@ -118,6 +118,8 @@ export function inspectModelsDocument(rootDir) {
       exists: false,
       useCases: false,
       classDiagram: false,
+      sequenceDiagram: false,
+      stateDiagram: false,
       der: false,
       mer: false,
       complete: false,
@@ -126,6 +128,8 @@ export function inspectModelsDocument(rootDir) {
   const raw = fs.readFileSync(modelsPath, 'utf8');
   const useCases = /casos?\s+de\s+uso/i.test(raw) && /flowchart|usecase/i.test(raw);
   const classDiagram = /diagrama\s+de\s+classes/i.test(raw) && /classDiagram/i.test(raw);
+  const sequenceDiagram = /diagrama\s+de\s+sequ[êe]ncia/i.test(raw) && /sequenceDiagram/i.test(raw);
+  const stateDiagram = /diagrama\s+de\s+estados/i.test(raw) && /stateDiagram/i.test(raw);
   const der = /diagrama\s+entidade[- ]relacionamento|\bDER\b/i.test(raw) && /erDiagram/i.test(raw);
   const mer = /modelo\s+entidade[- ]relacionamento|\bMER\b/i.test(raw) && /\|\s*Atributo\s*\|/i.test(raw);
 
@@ -133,6 +137,8 @@ export function inspectModelsDocument(rootDir) {
     exists: true,
     useCases,
     classDiagram,
+    sequenceDiagram,
+    stateDiagram,
     der,
     mer,
     complete: useCases && classDiagram && der && mer,

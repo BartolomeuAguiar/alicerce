@@ -10,7 +10,7 @@ Use esta skill após a aprovação de `docs/specs/00-spec.md`, `docs/specs/01-mo
 
 1. **Ler a spec, os modelos e o histórico de decisões**:
    - Leia `docs/specs/00-spec.md` (requisitos Obrigatórios/Opcionais e o que NÃO deve fazer).
-   - Leia `docs/specs/01-models.md` (Casos de Uso, Diagrama de Classes, DER e MER) como base direta para módulos e persistência.
+   - Leia `docs/specs/01-models.md` (Casos de Uso, Diagrama de Classes, DER, MER, Sequência e Estados) como base direta para módulos, fluxos e persistência.
    - Consulte `docs/specs/02-decision-history.md` para evitar abordagens já rejeitadas.
    - Detecte stacks existentes:
      ```bash

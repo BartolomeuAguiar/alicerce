@@ -115,3 +115,43 @@ erDiagram
 - **`USUARIO` (1) ── (0..N) `PEDIDO`**: um usuário pode realizar zero ou muitos pedidos; exclusão de usuário bloqueada se houver pedidos (`ON DELETE RESTRICT`).
 - **`PEDIDO` (1) ── (1..N) `ITEM_PEDIDO`**: composição forte; exclusão em cascata (`ON DELETE CASCADE`).
 - **Índices recomendados**: `idx_pedido_usuario_id` em `PEDIDO(usuario_id)` e índice único em `USUARIO(email)`.
+
+## 5. Diagrama de Sequência (UML — Interação)
+
+> Boas práticas: represente o fluxo principal do caso de uso núcleo entre ator, camada de controle/API, serviço de domínio e persistência, incluindo tratamento explícito de falha.
+
+```mermaid
+sequenceDiagram
+    actor Usuario
+    participant API as Controlador / API
+    participant Svc as ServicoDominio
+    participant Repo as Repositorio
+
+    Usuario->>API: Enviar solicitação (payload)
+    API->>Svc: validarEntrada(payload)
+    alt Dados válidos
+        Svc->>Repo: persistir(entidade)
+        Repo-->>Svc: registroSalvo
+        Svc-->>API: sucesso(200)
+        API-->>Usuario: Confirmação
+    else Dados inválidos
+        Svc-->>API: erroEstruturado(400)
+        API-->>Usuario: Erro sem expor detalhes internos
+    end
+```
+
+## 6. Diagrama de Estados (UML — Comportamento)
+
+> Boas práticas: documente o ciclo de vida da entidade principal com estado inicial, transições válidas, eventos gatilho e estado terminal.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Rascunho
+    Rascunho --> EmValidacao : submeter
+    EmValidacao --> Aprovado : validarRegras
+    EmValidacao --> Rejeitado : falhaValidacao
+    Rejeitado --> Rascunho : corrigir
+    Aprovado --> Arquivado : concluir
+    Arquivado --> [*]
+```
+
