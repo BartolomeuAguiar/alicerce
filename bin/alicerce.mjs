@@ -26,7 +26,7 @@ import {
 } from '../core/kanban.mjs';
 import { readLedger, verifyLedger } from '../core/ledger.mjs';
 import { initScaffold } from '../core/scaffold.mjs';
-import { analyzeSpecs } from '../core/spec-analyzer.mjs';
+import { analyzeSpecs, inspectModelsDocument } from '../core/spec-analyzer.mjs';
 import { isGitRepo } from '../core/utils.mjs';
 import { cleanWorktrees, finishWorktree, listWorktrees, startWorktree } from '../core/worktree.mjs';
 import { startStudioServer } from '../studio/server.mjs';
@@ -178,6 +178,9 @@ async function main() {
     const ledgerCheck = verifyLedger(rootDir);
     const hasConstitution = fs.existsSync(path.join(rootDir, 'docs', 'constitution.md'));
     const hasSteering = fs.existsSync(path.join(rootDir, 'docs', 'steering.md'));
+    const hasSpec = fs.existsSync(path.join(rootDir, 'docs', 'specs', '00-spec.md'));
+    const modelsStatus = inspectModelsDocument(rootDir);
+    const hasDecisionHistory = fs.existsSync(path.join(rootDir, 'docs', 'specs', '02-decision-history.md'));
     const hooksExist = isGitRepo(rootDir)
       ? fs.existsSync(path.join(rootDir, '.git', 'hooks', 'pre-commit'))
       : null;
@@ -199,6 +202,10 @@ async function main() {
       gitignoreStatus: gitignoreRes.status,
       hasConstitution,
       hasSteering,
+      hasSpec,
+      hasModels: modelsStatus.exists,
+      modelsComplete: modelsStatus.complete,
+      hasDecisionHistory,
       ledger: ledgerCheck,
       hooksInstalled: hooksExist,
       findings: [...gitignoreRes.findings, ...harnesses.findings],
@@ -214,6 +221,7 @@ async function main() {
       console.log(`Claude sync: ${payload.claudeSync.synced ? 'OK' : 'FALHA'} (${payload.claudeSync.detail})`);
       console.log(`.gitignore: ${payload.gitignoreStatus.toUpperCase()}`);
       console.log(`Constituição / Steering: ${hasConstitution ? 'OK' : 'ausente'} / ${hasSteering ? 'OK' : 'ausente'}`);
+      console.log(`Spec / Modelos / Decisões: ${hasSpec ? 'OK' : 'ausente'} / ${modelsStatus.complete ? 'OK' : modelsStatus.exists ? 'parcial' : 'ausente'} / ${hasDecisionHistory ? 'OK' : 'ausente'}`);
       console.log(`Evidence Ledger: ${ledgerCheck.valid ? 'ÍNTEGRO' : 'CORROMPIDO'} (${ledgerCheck.totalEntries} registros, ${ledgerCheck.tokensSavedTotal} tokens economizados)`);
       if (hooksExist !== null) {
         console.log(`Git pre-commit hook: ${hooksExist ? 'instalado' : 'ausente'}`);

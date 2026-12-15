@@ -40,6 +40,7 @@ describe('Micro-Specs .sdd, Context Pack & Evidence Ledger SHA-256', () => {
     const paths = pack.sources.map((s) => s.path);
     assert.ok(paths.includes('docs/constitution.md'));
     assert.ok(paths.includes('docs/steering.md'));
+    assert.ok(paths.includes('docs/specs/02-decision-history.md'));
     assert.ok(paths.includes('src/module.sdd'));
     assert.ok(paths.includes('src/auth/login.sdd'));
     assert.equal(pack.withinBudget, true);

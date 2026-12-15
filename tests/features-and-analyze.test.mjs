@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { checkSecurity } from '../core/checks/security.mjs';
 import { createFeature, listFeatures, verifyFeature } from '../core/features.mjs';
 import { addTask } from '../core/kanban.mjs';
 import { initScaffold } from '../core/scaffold.mjs';
@@ -104,6 +105,50 @@ describe('Features EARS & Spec Analyzer', () => {
     assert.equal(report.summary.mustNotDoCount, 1);
     assert.equal(report.summary.modelsPresent.complete, true);
     assert.equal(report.summary.decisionHistoryExists, true);
+  });
+
+  it('detecta REQ duplicado, placeholder de template, novas regras SAST e workflow permissivo', () => {
+    const dir = makeTempDir();
+    initScaffold(dir, { installHooks: false });
+
+    const specPath = path.join(dir, 'docs', 'specs', '00-spec.md');
+    fs.writeFileSync(
+      specPath,
+      `# Spec
+_Descreva a dor principal que motivou este sistema._
+| REQ-01 | RF | Obrigatório | Item 1 | MUST | OK |
+| REQ-01 | RF | Obrigatório | Item 2 | MUST | OK |
+`,
+      'utf8'
+    );
+
+    const specReport = analyzeSpecs(dir);
+    assert.equal(specReport.status, 'fail');
+    assert.ok(specReport.findings.some((f) => f.rule === 'spec-duplicate-req-id'));
+    assert.ok(specReport.findings.some((f) => f.rule === 'spec-template-placeholder'));
+
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'vuln.js'),
+      [
+        'const q = `SELECT * FROM users WHERE id = $' + '{userId}`;',
+        'const token = Math.' + 'random().toString(36);',
+      ].join('\n'),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, '.github', 'workflows'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '.github', 'workflows', 'ci.yml'),
+      'permissions: write-all\nsteps:\n  - uses: actions/checkout@main\n',
+      'utf8'
+    );
+
+    const secReport = checkSecurity(dir);
+    assert.equal(secReport.status, 'fail');
+    assert.ok(secReport.findings.some((f) => f.rule === 'sec-js-sql-interp'));
+    assert.ok(secReport.findings.some((f) => f.rule === 'sec-js-weak-random-token'));
+    assert.ok(secReport.findings.some((f) => f.rule === 'ci-broad-permissions'));
+    assert.ok(secReport.findings.some((f) => f.rule === 'ci-unpinned-action-branch'));
   });
 });
 

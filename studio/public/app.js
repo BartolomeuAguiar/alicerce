@@ -171,10 +171,44 @@ function renderReqList() {
   });
 }
 
+function validateMermaidBlock(kind, code) {
+  const trimmed = String(code || '').trim();
+  if (!trimmed) return { valid: false, label: 'Vazio' };
+  const firstLine = trimmed.split(/\r?\n/)[0].trim();
+  const headerOk =
+    (kind === 'useCases' && /^(?:flowchart|graph)\s+/i.test(firstLine)) ||
+    (kind === 'classDiagram' && /^classDiagram\b/i.test(firstLine)) ||
+    (kind === 'der' && /^erDiagram\b/i.test(firstLine));
+  if (!headerOk) return { valid: false, label: 'Cabeçalho Mermaid inválido' };
+
+  let curly = 0;
+  for (const ch of trimmed) {
+    if (ch === '{') curly++;
+    if (ch === '}') curly--;
+    if (curly < 0) return { valid: false, label: 'Chaves } desbalanceadas' };
+  }
+  if (curly !== 0) return { valid: false, label: 'Chaves { } não fechadas' };
+  return { valid: true, label: 'Sintaxe OK' };
+}
+
+function updateMermaidStatuses() {
+  const checks = [
+    ['useCases', 'model-use-cases', 'mermaid-status-use-cases'],
+    ['classDiagram', 'model-classes', 'mermaid-status-classes'],
+    ['der', 'model-der', 'mermaid-status-der'],
+  ];
+  for (const [kind, inputId, statusId] of checks) {
+    const res = validateMermaidBlock(kind, document.getElementById(inputId).value);
+    const elStatus = document.getElementById(statusId);
+    if (elStatus) elStatus.textContent = `(${res.label})`;
+  }
+}
+
 function renderSpecSummary(summary) {
   const metricsEl = document.getElementById('spec-summary-metrics');
   const modelsEl = document.getElementById('spec-summary-models');
   if (!summary) return;
+  state.summary = summary;
 
   metricsEl.textContent =
     `Total: ${summary.total} requisito(s) | Obrigatórios: ${summary.mandatoryCount} | Opcionais: ${summary.optionalCount} | ` +
@@ -192,6 +226,13 @@ function renderSpecSummary(summary) {
   ];
   for (const [label, ok] of items) {
     modelsEl.appendChild(el('li', { textContent: `${label}: ${ok ? 'OK' : 'Pendente'}` }));
+  }
+
+  const previewPre = document.getElementById('spec-preview-pre');
+  if (previewPre) {
+    previewPre.textContent =
+      `=== docs/specs/00-spec.md ===\n${state.specMarkdown || '(Salve a spec para visualizar)'}\n\n` +
+      `=== docs/specs/01-models.md ===\n${state.modelsMarkdown || '(Salve a spec para visualizar)'}`;
   }
 }
 
@@ -234,6 +275,7 @@ function renderSpecForm() {
   document.getElementById('model-der').value = m.der || '';
   document.getElementById('model-mer').value = m.mer || '';
   renderReqList();
+  updateMermaidStatuses();
   updatePromptPreview();
 }
 
@@ -616,11 +658,44 @@ async function init() {
         }),
       });
       state.spec = data.spec;
+      state.specMarkdown = data.markdown || '';
+      state.modelsMarkdown = data.modelsMarkdown || '';
       renderSpecSummary(data.summary);
       statusEl.textContent = 'Salvo em 00-spec.md e 01-models.md!';
     } catch (err) {
       statusEl.textContent = `Erro: ${err.message}`;
     }
+  });
+
+  ['model-use-cases', 'model-classes', 'model-der'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', updateMermaidStatuses);
+  });
+
+  document.getElementById('toggle-preview-btn').addEventListener('click', () => {
+    const box = document.getElementById('spec-preview-box');
+    box.hidden = !box.hidden;
+  });
+
+  document.getElementById('copy-summary-btn').addEventListener('click', async () => {
+    const s = state.summary;
+    const statusEl = document.getElementById('summary-copy-status');
+    if (!s) {
+      statusEl.textContent = 'Salve ou analise a spec primeiro.';
+      return;
+    }
+    const m = s.modelsPresent || {};
+    const text = [
+      `# Resumo dos Requisitos Levantados — ${state.spec?.projectName || 'Projeto'}`,
+      `- Total: ${s.total} (Obrigatórios: ${s.mandatoryCount} | Opcionais: ${s.optionalCount})`,
+      `- Classificação: RF=${s.functionalCount} | RNF=${s.nonFunctionalCount} | Domínio=${s.domainCount}`,
+      `- Fronteira: DEVE fazer=${s.shouldDoCount} | NÃO deve fazer=${s.mustNotDoCount}`,
+      `- Modelos (01-models.md): Casos de Uso=${m.useCases ? 'OK' : 'Pendente'}, Classes=${m.classDiagram ? 'OK' : 'Pendente'}, DER=${m.der ? 'OK' : 'Pendente'}, MER=${m.mer ? 'OK' : 'Pendente'}`,
+    ].join('\n');
+    await navigator.clipboard?.writeText(text).catch(() => {});
+    statusEl.textContent = 'Resumo copiado!';
+    setTimeout(() => {
+      statusEl.textContent = '';
+    }, 2500);
   });
 
   document.getElementById('analyze-spec-btn').addEventListener('click', async () => {
@@ -776,6 +851,8 @@ async function init() {
 
   state.overview = overview;
   state.spec = specRes.spec;
+  state.specMarkdown = specRes.markdown || '';
+  state.modelsMarkdown = specRes.modelsMarkdown || '';
   state.features = featRes.features || [];
   state.kanban = kanbanRes.kanban;
   state.report = reportRes.report;

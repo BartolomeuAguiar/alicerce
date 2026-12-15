@@ -34,6 +34,20 @@ const JS_SAST_RULES = [
     message: 'Uso de exec() com interpolação de template string pode permitir command injection.',
     remediation: 'Use spawnSync/execFile com array de argumentos e shell: false.',
   },
+  {
+    id: 'js-sql-interp',
+    severity: SEVERITY.HIGH,
+    regex: /`\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{[^}]+\}/i, // alicerce-ignore-line
+    message: 'Interpolação direta em query SQL via template literal expõe risco de SQL Injection.', // alicerce-ignore-line
+    remediation: 'Use queries parametrizadas / prepared statements.',
+  },
+  {
+    id: 'js-weak-random-token',
+    severity: SEVERITY.MEDIUM,
+    regex: /(?:token|secret|password|session|apiKey)\s*[:=][^;\n]*Math\.random\s*\(/i, // alicerce-ignore-line
+    message: 'Uso de Math.random() para gerar segredo/token não é criptograficamente seguro.', // alicerce-ignore-line
+    remediation: 'Use crypto.randomBytes() ou crypto.randomUUID().',
+  },
 ];
 
 const PY_SAST_RULES = [
@@ -168,6 +182,34 @@ function runDependencyAudit(rootDir, detected, findings) {
   }
 }
 
+function auditGithubWorkflows(rootDir, findings) {
+  const wfDir = path.join(rootDir, '.github', 'workflows');
+  if (!fs.existsSync(wfDir)) return;
+  for (const entry of fs.readdirSync(wfDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(?:ya?ml)$/i.test(entry.name)) continue;
+    const rel = `.github/workflows/${entry.name}`;
+    const raw = fs.readFileSync(path.join(wfDir, entry.name), 'utf8');
+    if (/\bpermissions\s*:\s*write-all\b/i.test(raw)) {
+      findings.push({
+        severity: SEVERITY.HIGH,
+        rule: 'ci-broad-permissions',
+        file: rel,
+        message: 'Workflow GitHub Actions usa "permissions: write-all".',
+        remediation: 'Aplique menor privilégio (ex.: permissions: { contents: read }).',
+      });
+    }
+    if (/uses:\s*[^\s]+@(?:main|master|HEAD)\b/i.test(raw)) {
+      findings.push({
+        severity: SEVERITY.MEDIUM,
+        rule: 'ci-unpinned-action-branch',
+        file: rel,
+        message: 'Action de terceiro referenciada por branch mutável (@main/@master/@HEAD).',
+        remediation: 'Fixe a versão por tag semântica ou SHA completo do commit.',
+      });
+    }
+  }
+}
+
 export function checkSecurity(rootDir, detected = null, { deep = false } = {}) {
   const start = Date.now();
   const findings = [];
@@ -209,6 +251,8 @@ export function checkSecurity(rootDir, detected = null, { deep = false } = {}) {
       }
     }
   }
+
+  auditGithubWorkflows(rootDir, findings);
 
   if (detected) {
     runDependencyAudit(rootDir, detected, findings);

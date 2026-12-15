@@ -62,9 +62,21 @@
       </div>
 
       <div id="spec-summary-card" class="card">
-        <h3>Resumo dos Requisitos Levantados (Padrão Sommerville)</h3>
-        <p id="spec-summary-metrics" class="subtitle">Salve ou analise a especificação para gerar o resumo consolidado.</p>
+        <div class="table-controls">
+          <div>
+            <h3>Resumo dos Requisitos Levantados (Padrão Sommerville)</h3>
+            <p id="spec-summary-metrics" class="subtitle">Salve ou analise a especificação para gerar o resumo consolidado.</p>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-secondary" id="copy-summary-btn">Copiar Resumo</button>
+            <button type="button" class="btn btn-secondary" id="toggle-preview-btn">Pré-visualizar Markdown</button>
+            <span class="status-msg" id="summary-copy-status" aria-live="polite"></span>
+          </div>
+        </div>
         <ul id="spec-summary-models" class="compact-list"></ul>
+        <div id="spec-preview-box" hidden>
+          <pre id="spec-preview-pre" class="preview-pre"></pre>
+        </div>
       </div>
 
       <div class="planner-grid">
@@ -188,15 +200,15 @@
         </div>
         <div class="planner-grid">
           <div class="field">
-            <label for="model-use-cases">1. Diagrama de Casos de Uso (Mermaid)</label>
+            <label for="model-use-cases">1. Diagrama de Casos de Uso (Mermaid) <span class="status-msg" id="mermaid-status-use-cases"></span></label>
             <textarea id="model-use-cases" rows="6"></textarea>
           </div>
           <div class="field">
-            <label for="model-classes">2. Diagrama de Classes (Mermaid)</label>
+            <label for="model-classes">2. Diagrama de Classes (Mermaid) <span class="status-msg" id="mermaid-status-classes"></span></label>
             <textarea id="model-classes" rows="6"></textarea>
           </div>
           <div class="field">
-            <label for="model-der">3. Diagrama Entidade-Relacionamento — DER (Mermaid)</label>
+            <label for="model-der">3. Diagrama Entidade-Relacionamento — DER (Mermaid) <span class="status-msg" id="mermaid-status-der"></span></label>
             <textarea id="model-der" rows="6"></textarea>
           </div>
           <div class="field">

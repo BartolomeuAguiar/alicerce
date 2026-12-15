@@ -119,6 +119,7 @@ export function buildContextPack(
 
   addFileSource('constitution', path.join(resolvedRoot, 'docs', 'constitution.md'));
   addFileSource('steering', path.join(resolvedRoot, 'docs', 'steering.md'));
+  addFileSource('decision-history', path.join(resolvedRoot, 'docs', 'specs', '02-decision-history.md'));
 
   for (const sddFile of collectMicroSpecsChain(resolvedRoot, resolvedTarget)) {
     addFileSource('micro-spec', sddFile);

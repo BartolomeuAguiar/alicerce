@@ -26,6 +26,7 @@ jobs:
         run: |
           node ./bin/alicerce.mjs doctor
           node ./bin/alicerce.mjs sync-harnesses --check
+          node ./bin/alicerce.mjs spec analyze
           node ./bin/alicerce.mjs gate all
 
   deep-security:

@@ -32,6 +32,7 @@ function normalizeCategory(raw) {
 
 function extractRequirementsFromSpec(raw, fileRel) {
   const reqs = new Map();
+  const duplicates = new Set();
   for (const line of raw.split(/\r?\n/)) {
     // Tabela 6 colunas (Sommerville): | REQ-01 | RF | Obrigatório | Titulo | MUST | Critério |
     const sixColMatch = line.match(
@@ -39,6 +40,7 @@ function extractRequirementsFromSpec(raw, fileRel) {
     );
     if (sixColMatch) {
       const id = sixColMatch[1].trim().toUpperCase();
+      if (reqs.has(id)) duplicates.add(id);
       const category = normalizeCategory(sixColMatch[2]);
       const priority = normalizePriority(sixColMatch[5]);
       const obligation = normalizeObligation(sixColMatch[3], priority);
@@ -51,6 +53,7 @@ function extractRequirementsFromSpec(raw, fileRel) {
     const tableMatch = line.match(/^\|\s*(REQ-[A-Z0-9-]+)\s*\|([^|]*)\|([^|]*)\|/i);
     if (tableMatch) {
       const id = tableMatch[1].trim().toUpperCase();
+      if (reqs.has(id)) duplicates.add(id);
       const title = tableMatch[2].trim();
       const priority = normalizePriority(tableMatch[3]);
       const obligation = normalizeObligation('', priority);
@@ -75,7 +78,7 @@ function extractRequirementsFromSpec(raw, fileRel) {
       }
     }
   }
-  return reqs;
+  return { reqs, duplicates };
 }
 
 function extractBoundaryLists(raw) {
@@ -169,7 +172,27 @@ export function analyzeSpecs(rootDir) {
         remediation: 'Use a skill sdd-clarify para resolver as ambiguidades antes de implementar.',
       });
     }
-    for (const [id, info] of extractRequirementsFromSpec(raw, 'docs/specs/00-spec.md')) {
+    const placeholderRegex = /_(?:Descreva a dor|O que o sistema entrega|Capacidade\/Regra essencial|Funcionalidade núcleo|Dado X, quando Y)[^_\n]*_/i;
+    if (placeholderRegex.test(raw)) {
+      findings.push({
+        severity: SEVERITY.MEDIUM,
+        rule: 'spec-template-placeholder',
+        file: 'docs/specs/00-spec.md',
+        message: 'A especificação ainda contém placeholders padrão do template não preenchidos.',
+        remediation: 'Preencha os blocos ou use sdd-interview / Alicerce Studio para completar 00-spec.md.',
+      });
+    }
+    const rootExtracted = extractRequirementsFromSpec(raw, 'docs/specs/00-spec.md');
+    for (const dupId of rootExtracted.duplicates) {
+      findings.push({
+        severity: SEVERITY.HIGH,
+        rule: 'spec-duplicate-req-id',
+        file: 'docs/specs/00-spec.md',
+        message: `Requisito duplicado "${dupId}" detectado em docs/specs/00-spec.md.`,
+        remediation: 'Mantenha IDs únicos (REQ-01, REQ-02, ...) em toda a especificação.',
+      });
+    }
+    for (const [id, info] of rootExtracted.reqs) {
       allReqs.set(id, info);
     }
   }
@@ -231,7 +254,17 @@ export function analyzeSpecs(rootDir) {
         });
       }
 
-      for (const [id, info] of extractRequirementsFromSpec(raw, rel)) {
+      const featExtracted = extractRequirementsFromSpec(raw, rel);
+      for (const dupId of featExtracted.duplicates) {
+        findings.push({
+          severity: SEVERITY.HIGH,
+          rule: 'spec-duplicate-req-id',
+          file: rel,
+          message: `Requisito duplicado "${dupId}" detectado em ${rel}.`,
+          remediation: 'Mantenha IDs únicos em toda a especificação.',
+        });
+      }
+      for (const [id, info] of featExtracted.reqs) {
         allReqs.set(id, info);
       }
     }

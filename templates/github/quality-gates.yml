@@ -27,10 +27,12 @@ jobs:
           if [ -f "./bin/alicerce.mjs" ]; then
             node ./bin/alicerce.mjs doctor
             node ./bin/alicerce.mjs sync-harnesses --check
+            node ./bin/alicerce.mjs spec analyze
             node ./bin/alicerce.mjs gate all
           elif command -v alicerce >/dev/null 2>&1; then
             alicerce doctor
             alicerce sync-harnesses --check
+            alicerce spec analyze
             alicerce gate all
           else
             echo "CLI alicerce não encontrada localmente neste repositório; instale ou copie bin/alicerce.mjs."
