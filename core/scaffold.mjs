@@ -238,6 +238,11 @@ export function initScaffold(
       path.join(hooksDir, 'pre-push'),
       { ...opts, mode: 0o755 }
     );
+    copyFileIfMissing(
+      path.join(scaffoldRoot, 'templates', 'hooks', 'post-commit'),
+      path.join(hooksDir, 'post-commit'),
+      { ...opts, mode: 0o755 }
+    );
     hooksInstalled = true;
   }
 

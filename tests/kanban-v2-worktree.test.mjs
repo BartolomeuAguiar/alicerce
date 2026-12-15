@@ -8,9 +8,11 @@ import {
   addTask,
   approveTask,
   escalateTask,
+  loadKanban,
   moveTask,
   saveKanban,
   getDefaultKanban,
+  syncKanbanFromGitCommit,
 } from '../core/kanban.mjs';
 import { runTool } from '../core/runner.mjs';
 import { initScaffold } from '../core/scaffold.mjs';
@@ -120,5 +122,31 @@ describe('Kanban v2 Guardrails, Worktrees & GitHub Sync Plan', () => {
     const finished = finishWorktree(repoDir, 'TASK-001', { remove: true });
     assert.equal(finished.gateStatus, 'pass');
     assert.equal(finished.removed, true);
+  });
+
+  it('atualiza o Kanban automaticamente a partir de mensagens de commit Git respeitando Autonomy Gate', () => {
+    const dir = makeTempDir('alicerce-kb-git-');
+    initScaffold(dir, { installHooks: false });
+
+    const small = addTask(dir, { title: 'Ajustar botão', size: 's', req: 'REQ-10' });
+    const large = addTask(dir, { title: 'Refatorar módulo', size: 'l', req: 'REQ-11' });
+
+    const res1 = syncKanbanFromGitCommit(dir, {
+      commitMessage: `feat: implementa ${small.id} e ${large.id}`,
+      commitHash: 'abc1234',
+    });
+    assert.equal(res1.updated.length, 2);
+
+    const kb1 = loadKanban(dir);
+    assert.equal(kb1.tasks.find((t) => t.id === small.id).column, 'verify');
+    assert.equal(kb1.tasks.find((t) => t.id === large.id).column, 'human_review');
+
+    const res2 = syncKanbanFromGitCommit(dir, {
+      commitMessage: 'fix: closes REQ-10',
+      commitHash: 'def5678',
+    });
+    assert.equal(res2.updated.length, 1);
+    const kb2 = loadKanban(dir);
+    assert.equal(kb2.tasks.find((t) => t.id === small.id).column, 'done');
   });
 });

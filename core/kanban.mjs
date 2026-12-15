@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { runTool } from './runner.mjs';
 import { readJsonSafe, writeJsonPretty } from './utils.mjs';
 
 export const KANBAN_COLUMNS = ['backlog', 'spec', 'in_progress', 'verify', 'human_review', 'done'];
@@ -385,3 +386,99 @@ export function getKanbanStats(kanban) {
     awaitingHumanReview: byColumn.human_review || 0,
   };
 }
+
+export function syncKanbanFromGitCommit(
+  rootDir,
+  { commitMessage = null, commitHash = null } = {}
+) {
+  let message = commitMessage;
+  let hash = commitHash;
+
+  if (!message) {
+    const res = runTool('git', ['log', '-1', '--pretty=%h%n%B'], { cwd: rootDir });
+    if (res.status !== 0 || !res.stdout.trim()) {
+      return { synced: false, reason: 'Nenhum commit Git disponível.', updated: [], skipped: [] };
+    }
+    const lines = res.stdout.trim().split(/\r?\n/);
+    hash = hash || lines[0]?.trim() || null;
+    message = lines.slice(1).join('\n').trim();
+  }
+
+  const taskMatches = [...String(message).matchAll(/\b(TASK-\d+)\b/gi)].map((m) =>
+    m[1].toUpperCase()
+  );
+  const reqMatches = [...String(message).matchAll(/\b(REQ-[A-Z0-9-]+)\b/gi)].map((m) =>
+    m[1].toUpperCase()
+  );
+
+  if (taskMatches.length === 0 && reqMatches.length === 0) {
+    return {
+      synced: true,
+      hash,
+      matchedTasks: 0,
+      updated: [],
+      skipped: [],
+      reason: 'Nenhuma referência TASK-xxx ou REQ-xx encontrada no commit.',
+    };
+  }
+
+  const kanban = loadKanban(rootDir);
+  const matched = kanban.tasks.filter(
+    (t) =>
+      taskMatches.includes(String(t.id).toUpperCase()) ||
+      (t.reqIds || []).some((r) => reqMatches.includes(String(r).toUpperCase()))
+  );
+
+  const isClosing = /\b(?:closes?|fixes?|resolves?|done|conclui)\b/i.test(message);
+  const isDelivery = /^(?:feat|fix|refactor)\b/i.test(message.trim()) || isClosing;
+  const reviewSizes = kanban.policies?.humanReviewSizes || DEFAULT_POLICIES.humanReviewSizes;
+
+  const updated = [];
+  const skipped = [];
+
+  for (const t of matched) {
+    if (t.column === 'done') continue;
+
+    let targetColumn = t.column;
+    if (isClosing) {
+      targetColumn =
+        reviewSizes.includes(t.size || 's') && t.reviewState !== 'approved'
+          ? 'human_review'
+          : 'done';
+    } else if (isDelivery) {
+      targetColumn =
+        reviewSizes.includes(t.size || 's') && t.reviewState !== 'approved'
+          ? 'human_review'
+          : 'verify';
+    } else if (t.column === 'backlog' || t.column === 'spec') {
+      targetColumn = 'in_progress';
+    }
+
+    if (targetColumn === t.column) continue;
+
+    try {
+      const moved = moveTask(rootDir, t.id, targetColumn);
+      updated.push({
+        taskId: moved.id,
+        from: t.column,
+        to: moved.column,
+        hash,
+      });
+    } catch (err) {
+      skipped.push({
+        taskId: t.id,
+        targetColumn,
+        reason: err.message,
+      });
+    }
+  }
+
+  return {
+    synced: true,
+    hash,
+    matchedTasks: matched.length,
+    updated,
+    skipped,
+  };
+}
+

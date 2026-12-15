@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ -f "./bin/alicerce.mjs" ]; then
+  node "./bin/alicerce.mjs" kanban sync-git || true
+elif command -v alicerce >/dev/null 2>&1; then
+  alicerce kanban sync-git || true
+fi

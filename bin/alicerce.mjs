@@ -23,6 +23,7 @@ import {
   getKanbanStats,
   loadKanban,
   moveTask,
+  syncKanbanFromGitCommit,
 } from '../core/kanban.mjs';
 import { readLedger, verifyLedger } from '../core/ledger.mjs';
 import { initScaffold } from '../core/scaffold.mjs';
@@ -627,7 +628,20 @@ async function main() {
       console.log(JSON.stringify(res, null, 2));
       return;
     }
-    console.error('Uso: alicerce kanban <list|stats|add|move|approve|escalate|sync-github>');
+    if (sub === 'sync-git') {
+      const res = syncKanbanFromGitCommit(rootDir, {
+        commitMessage: flags.message || null,
+      });
+      if (asJson) {
+        console.log(JSON.stringify(res, null, 2));
+      } else if (res.updated.length > 0) {
+        for (const u of res.updated) {
+          console.log(`[alicerce kanban] ${u.taskId}: ${u.from} -> ${u.to} (${u.hash || 'commit'})`);
+        }
+      }
+      return;
+    }
+    console.error('Uso: alicerce kanban <list|stats|add|move|approve|escalate|sync-github|sync-git>');
     process.exitCode = 2;
     return;
   }
