@@ -336,6 +336,15 @@ export function createStudioServer(rootDir) {
           path.join(resolvedRoot, '.alicerce', 'spec.json'),
           getDefaultSpec(resolvedRoot)
         );
+        const rawReqs = Array.isArray(body.requirements) ? body.requirements : current.requirements;
+        const normalizedReqs = (rawReqs || []).map((r, idx) => ({
+          ...r,
+          id: `REQ-${String(idx + 1).padStart(2, '0')}`,
+          category: r.category || 'RF',
+          priority: r.priority || (r.obligation === 'Opcional' ? 'SHOULD' : 'MUST'),
+          obligation: r.obligation || (r.priority === 'SHOULD' || r.priority === 'COULD' ? 'Opcional' : 'Obrigatório'),
+        }));
+
         const nextSpec = {
           ...current,
           projectName: String(body.projectName || current.projectName || path.basename(resolvedRoot)).trim(),
@@ -344,7 +353,7 @@ export function createStudioServer(rootDir) {
             ...current.blocks,
             ...(body.blocks || {}),
           },
-          requirements: Array.isArray(body.requirements) ? body.requirements : current.requirements,
+          requirements: normalizedReqs,
           models: {
             ...getDefaultModels(),
             ...(current.models || {}),

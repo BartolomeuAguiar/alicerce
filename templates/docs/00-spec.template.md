@@ -26,10 +26,12 @@
 
 | ID | Tipo | Obrigatoriedade | Requisito | Prioridade | Critério de Aceitação Verificável |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| REQ-01 | RF | Obrigatório | _Funcionalidade núcleo 1_ | MUST | _Dado X, quando Y, então Z_ |
-| REQ-02 | RF | Obrigatório | _Funcionalidade núcleo 2_ | MUST | _Dado X, quando Y, então Z_ |
-| REQ-03 | RNF | Obrigatório | _Restrição de segurança/desempenho_ | MUST | _Critério mensurável (ex.: < 200ms, WCAG AA)_ |
-| REQ-04 | RF | Opcional | _Melhoria desejável para v1.x_ | SHOULD | _Dado X, quando Y, então Z_ |
+| REQ-01 | RNF | Obrigatório | Validação de entradas na borda (rejeitar dados inválidos com erro estruturado) | MUST | IF entrada inválida ou fora do schema for recebida, THEN THE SYSTEM SHALL rejeitar sem alterar o estado |
+| REQ-02 | RNF | Obrigatório | Proteção de segredos, credenciais e dados sensíveis/PII (sem exposição em logs ou repositório) | MUST | WHEN ocorrer log ou resposta de erro, THE SYSTEM SHALL omitir segredos/PII e bloquear arquivos .env |
+| REQ-03 | RNF | Obrigatório | Tratamento explícito de erros e integridade de estado (sem falhas silenciosas) | MUST | IF uma operação falhar, THEN THE SYSTEM SHALL informar erro claro e manter consistência dos dados |
+| REQ-04 | RNF | Obrigatório | Acessibilidade e usabilidade (teclado, labels semânticos e contraste WCAG 2.1 AA) | MUST | WHILE a interface estiver em uso, THE SYSTEM SHALL manter navegação por teclado e contraste >= 4.5:1 |
+| REQ-05 | RF | Obrigatório | _Funcionalidade núcleo do projeto_ | MUST | _Dado X, quando Y, então Z_ |
+| REQ-06 | RF | Opcional | _Melhoria desejável para v1.x_ | SHOULD | _Dado X, quando Y, então Z_ |
 
 ## 5. Requisitos Não-Funcionais (Sommerville) e Stack
 - **RNF de Produto** (Usabilidade, Eficiência/Performance, Confiabilidade, Segurança): _WCAG 2.1 AA, tempo de resposta, proteção de dados/PII, validação na borda._

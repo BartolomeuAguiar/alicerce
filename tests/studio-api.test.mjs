@@ -103,7 +103,6 @@ describe('Alicerce Studio API & Segurança', () => {
             acceptance: 'Retorna 201',
           },
           {
-            id: 'REQ-02',
             category: 'RF',
             obligation: 'Opcional',
             priority: 'SHOULD',
@@ -115,6 +114,8 @@ describe('Alicerce Studio API & Segurança', () => {
     });
     assert.equal(specPost.status, 200);
     const specJson = await specPost.json();
+    assert.equal(specJson.spec.requirements[0].id, 'REQ-01');
+    assert.equal(specJson.spec.requirements[1].id, 'REQ-02');
     assert.equal(specJson.summary.mandatoryCount, 1);
     assert.equal(specJson.summary.optionalCount, 1);
     assert.equal(specJson.summary.modelsPresent.complete, true);

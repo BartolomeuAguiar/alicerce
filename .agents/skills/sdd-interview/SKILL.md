@@ -19,7 +19,7 @@ Conduza perguntas objetivas (agrupadas quando possível) cobrindo:
    - **O que o sistema NÃO deve fazer**: escopo negativo explícito (`WON'T`), evitando *scope creep* e invenções não solicitadas.
 4. **Catálogo de Requisitos (Obrigatórios vs. Opcionais)**:
    - Separe **Requisitos de Usuário** (visão de negócio) e **Requisitos de Sistema** (critérios verificáveis).
-   - Classifique cada item em **Tipo** (`RF` Funcional, `RNF` Não-Funcional, `DOM` Domínio), **Obrigatoriedade** (`Obrigatório` / `MUST` vs. `Opcional` / `SHOULD` ou `COULD`) e **Critério de Aceitação Verificável**.
+   - **Nomeação e numeração automáticas**: atribua sequencialmente `REQ-01`, `REQ-02`, ... (sem pedir ao usuário para inventar códigos) e classifique cada item em **Tipo** (`RF` Funcional, `RNF` Não-Funcional, `DOM` Domínio), **Obrigatoriedade** (`Obrigatório` / `MUST` vs. `Opcional` / `SHOULD` ou `COULD`) e **Critério de Aceitação Verificável**.
 5. **Requisitos Não-Funcionais (RNF — Sommerville) e Stack**:
    - **Produto**: usabilidade (WCAG 2.1 AA), eficiência/performance, confiabilidade, segurança (PII, auth, validação na borda).
    - **Organizacionais**: stack alvo, padrões de código, testes.

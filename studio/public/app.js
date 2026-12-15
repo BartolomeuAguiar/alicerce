@@ -1,3 +1,11 @@
+import {
+  exportSvgElement,
+  parseMermaidEr,
+  parseMerMarkdown,
+  renderDerSvg,
+  renderMerView,
+} from './er-viewer.js';
+
 const COLUMNS = [
   { id: 'backlog', label: 'Backlog' },
   { id: 'spec', label: 'Spec / Design' },
@@ -15,6 +23,10 @@ const state = {
   report: null,
   ledger: null,
   skills: [],
+  erPositions: new Map(),
+  erSelectedEntity: null,
+  erZoom: 1,
+  erSvgEl: null,
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -142,7 +154,19 @@ function renderOverview() {
   document.getElementById('tokens-badge').textContent = `Tokens economizados: ${saved}`;
 }
 
+function renumberRequirements() {
+  const reqs = state.spec?.requirements || [];
+  reqs.forEach((r, i) => {
+    r.id = `REQ-${String(i + 1).padStart(2, '0')}`;
+  });
+  const nextInput = document.getElementById('req-id');
+  if (nextInput) {
+    nextInput.value = `REQ-${String(reqs.length + 1).padStart(2, '0')}`;
+  }
+}
+
 function renderReqList() {
+  renumberRequirements();
   const list = document.getElementById('req-list');
   clearNode(list);
   const reqs = state.spec?.requirements || [];
@@ -276,7 +300,38 @@ function renderSpecForm() {
   document.getElementById('model-mer').value = m.mer || '';
   renderReqList();
   updateMermaidStatuses();
+  refreshErMerViewer();
   updatePromptPreview();
+}
+
+function refreshErMerViewer() {
+  const derCanvas = document.getElementById('der-svg-canvas');
+  const merContainer = document.getElementById('mer-visual-container');
+  if (!derCanvas || !merContainer) return;
+
+  const derCode = document.getElementById('model-der').value;
+  const merCode = document.getElementById('model-mer').value;
+  const filterText = document.getElementById('mer-filter-input')?.value || '';
+
+  const onSelectEntity = (name) => {
+    state.erSelectedEntity = name;
+    refreshErMerViewer();
+  };
+
+  const erModel = parseMermaidEr(derCode);
+  state.erSvgEl = renderDerSvg(derCanvas, erModel, {
+    positions: state.erPositions,
+    selectedEntity: state.erSelectedEntity,
+    onSelectEntity,
+    zoom: state.erZoom,
+  });
+
+  const merModel = parseMerMarkdown(merCode);
+  renderMerView(merContainer, merModel, {
+    filterText,
+    selectedEntity: state.erSelectedEntity,
+    onSelectEntity,
+  });
 }
 
 function renderFeatures() {
@@ -616,7 +671,6 @@ async function init() {
   );
 
   document.getElementById('add-req-btn').addEventListener('click', () => {
-    const id = document.getElementById('req-id').value.trim().toUpperCase() || `REQ-${String((state.spec?.requirements?.length || 0) + 1).padStart(2, '0')}`;
     const category = document.getElementById('req-category').value;
     const obligation = document.getElementById('req-obligation').value;
     const priority = obligation === 'Obrigatório' ? 'MUST' : 'SHOULD';
@@ -625,10 +679,52 @@ async function init() {
     if (!title) return;
     if (!state.spec) state.spec = { requirements: [] };
     if (!Array.isArray(state.spec.requirements)) state.spec.requirements = [];
+    const id = `REQ-${String(state.spec.requirements.length + 1).padStart(2, '0')}`;
     state.spec.requirements.push({ id, category, obligation, priority, title, acceptance: acceptance || '-' });
-    document.getElementById('req-id').value = '';
     document.getElementById('req-title').value = '';
     document.getElementById('req-acceptance').value = '';
+    renderReqList();
+  });
+
+  document.getElementById('insert-universal-reqs-btn').addEventListener('click', () => {
+    if (!state.spec) state.spec = { requirements: [] };
+    if (!Array.isArray(state.spec.requirements)) state.spec.requirements = [];
+    const universals = [
+      {
+        category: 'RNF',
+        obligation: 'Obrigatório',
+        priority: 'MUST',
+        title: 'Validação de entradas na borda (rejeitar dados inválidos com erro estruturado)',
+        acceptance: 'IF entrada inválida for recebida, THEN THE SYSTEM SHALL rejeitar sem alterar o estado',
+      },
+      {
+        category: 'RNF',
+        obligation: 'Obrigatório',
+        priority: 'MUST',
+        title: 'Proteção de segredos, credenciais e dados sensíveis/PII (sem exposição em logs)',
+        acceptance: 'WHEN ocorrer log ou erro, THE SYSTEM SHALL omitir segredos/PII e bloquear .env',
+      },
+      {
+        category: 'RNF',
+        obligation: 'Obrigatório',
+        priority: 'MUST',
+        title: 'Tratamento explícito de erros e integridade de estado (sem falhas silenciosas)',
+        acceptance: 'IF uma operação falhar, THEN THE SYSTEM SHALL informar erro claro e manter consistência',
+      },
+      {
+        category: 'RNF',
+        obligation: 'Obrigatório',
+        priority: 'MUST',
+        title: 'Acessibilidade e usabilidade (teclado, labels semânticos e contraste WCAG 2.1 AA)',
+        acceptance: 'WHILE em uso, THE SYSTEM SHALL manter navegação por teclado e contraste >= 4.5:1',
+      },
+    ];
+    const existingTitles = new Set(state.spec.requirements.map((r) => String(r.title || '').toLowerCase()));
+    for (const u of universals) {
+      if (!existingTitles.has(u.title.toLowerCase())) {
+        state.spec.requirements.push({ id: '', ...u });
+      }
+    }
     renderReqList();
   });
 
@@ -669,6 +765,41 @@ async function init() {
 
   ['model-use-cases', 'model-classes', 'model-der'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMermaidStatuses);
+  });
+
+  ['model-der', 'model-mer', 'mer-filter-input'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', refreshErMerViewer);
+  });
+
+  document.getElementById('er-view-mode').addEventListener('change', (e) => {
+    const mode = e.target.value;
+    const grid = document.getElementById('er-viewer-grid');
+    const derPane = document.getElementById('der-pane');
+    const merPane = document.getElementById('mer-pane');
+    derPane.hidden = mode === 'mer';
+    merPane.hidden = mode === 'der';
+    grid.classList.toggle('mode-single', mode !== 'both');
+  });
+
+  document.getElementById('der-zoom-in').addEventListener('click', () => {
+    state.erZoom = Math.min(1.8, Number((state.erZoom + 0.15).toFixed(2)));
+    refreshErMerViewer();
+  });
+
+  document.getElementById('der-zoom-out').addEventListener('click', () => {
+    state.erZoom = Math.max(0.6, Number((state.erZoom - 0.15).toFixed(2)));
+    refreshErMerViewer();
+  });
+
+  document.getElementById('der-reset-layout').addEventListener('click', () => {
+    state.erPositions.clear();
+    state.erZoom = 1;
+    state.erSelectedEntity = null;
+    refreshErMerViewer();
+  });
+
+  document.getElementById('der-export-svg').addEventListener('click', () => {
+    exportSvgElement(state.erSvgEl, 'der-diagrama.svg');
   });
 
   document.getElementById('toggle-preview-btn').addEventListener('click', () => {

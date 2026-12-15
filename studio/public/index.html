@@ -109,7 +109,7 @@
           <div class="field">
             <label>4. Catálogo de Requisitos (Obrigatórios vs. Opcionais)</label>
             <div class="inline-form">
-              <input type="text" id="req-id" placeholder="REQ-01" aria-label="ID do requisito">
+              <input type="text" id="req-id" placeholder="REQ-01 (automático)" aria-label="ID automático do requisito" readonly>
               <select id="req-category" aria-label="Tipo do requisito">
                 <option value="RF">RF (Funcional)</option>
                 <option value="RNF">RNF (Não-Funcional)</option>
@@ -124,6 +124,7 @@
               <input type="text" id="req-title" placeholder="Descrição do requisito" aria-label="Descrição do requisito">
               <input type="text" id="req-acceptance" placeholder="Critério verificável (Dado/Quando/Então)" aria-label="Critério verificável">
               <button type="button" class="btn btn-secondary" id="add-req-btn">Adicionar</button>
+              <button type="button" class="btn btn-secondary" id="insert-universal-reqs-btn">Inserir RNF Universais</button>
             </div>
             <ul id="req-list" class="compact-list"></ul>
           </div>
@@ -214,6 +215,37 @@
           <div class="field">
             <label for="model-mer">4. Modelo Entidade-Relacionamento — MER (Dicionário de Dados)</label>
             <textarea id="model-mer" rows="6"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card form-stack" id="er-mer-viewer-card">
+        <div class="table-controls">
+          <div>
+            <h3>Visualizador Interativo no Navegador — DER &amp; MER</h3>
+            <p class="subtitle">Arraste entidades no DER, clique para destacar relacionamentos e filtre o dicionário de dados do MER em tempo real.</p>
+          </div>
+          <div class="actions-row">
+            <select id="er-view-mode" aria-label="Modo de visualização DER/MER">
+              <option value="both">Lado a Lado (DER + MER)</option>
+              <option value="der">Somente DER</option>
+              <option value="mer">Somente MER</option>
+            </select>
+            <input type="search" id="mer-filter-input" placeholder="Filtrar entidade ou atributo..." aria-label="Filtrar MER">
+            <button type="button" class="btn btn-secondary" id="der-zoom-out" title="Diminuir zoom">-</button>
+            <button type="button" class="btn btn-secondary" id="der-zoom-in" title="Aumentar zoom">+</button>
+            <button type="button" class="btn btn-secondary" id="der-reset-layout">Resetar Layout</button>
+            <button type="button" class="btn btn-primary" id="der-export-svg">Exportar DER (.svg)</button>
+          </div>
+        </div>
+        <div class="er-viewer-grid" id="er-viewer-grid">
+          <div class="er-pane" id="der-pane">
+            <h4>DER — Diagrama Entidade-Relacionamento</h4>
+            <div id="der-svg-canvas" class="der-canvas"></div>
+          </div>
+          <div class="er-pane" id="mer-pane">
+            <h4>MER — Dicionário de Dados e Restrições</h4>
+            <div id="mer-visual-container" class="mer-container"></div>
           </div>
         </div>
       </div>
