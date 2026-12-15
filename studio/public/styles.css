@@ -470,3 +470,207 @@ th, td {
   overflow: auto;
   white-space: pre-wrap;
 }
+
+.er-viewer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.er-viewer-grid.mode-single {
+  grid-template-columns: 1fr;
+}
+
+.er-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.er-pane h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.der-canvas {
+  width: 100%;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.der-svg {
+  display: block;
+  user-select: none;
+}
+
+.der-entity {
+  cursor: grab;
+}
+
+.der-entity:active {
+  cursor: grabbing;
+}
+
+.der-entity-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.der-entity-selected .der-entity-bg {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.der-entity-header {
+  fill: var(--accent);
+}
+
+.der-entity-title {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.der-attr-key {
+  fill: var(--warn);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: monospace;
+}
+
+.der-attr-name {
+  fill: var(--text);
+  font-size: 11px;
+}
+
+.der-attr-type {
+  fill: var(--muted);
+  font-size: 10px;
+  font-family: monospace;
+}
+
+.der-edge path {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.der-edge-active path {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.der-edge-dot {
+  fill: var(--accent);
+}
+
+.der-card-text {
+  fill: var(--info);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.der-edge-label-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.der-edge-label {
+  fill: var(--text);
+  font-size: 10.5px;
+}
+
+.mer-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 520px;
+  overflow: auto;
+}
+
+.mer-entity-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.mer-entity-selected {
+  border-color: var(--accent);
+}
+
+.mer-entity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.mer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.mer-table th,
+.mer-table td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mer-badge {
+  display: inline-block;
+  margin: 0 0.25rem 0.2rem 0;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.mer-badge-pk {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.mer-badge-fk {
+  border-color: var(--info);
+  color: var(--info);
+}
+
+.mer-badge-uk {
+  border-color: var(--pass);
+  color: var(--pass);
+}
+
+.mer-notes-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  background: var(--surface);
+}
+
+.mer-notes-card h4 {
+  margin: 0 0 0.4rem 0;
+  color: var(--text);
+}
+
+@media (max-width: 960px) {
+  .er-viewer-grid {
+    grid-template-columns: 1fr;
+  }
+}
