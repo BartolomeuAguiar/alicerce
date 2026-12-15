@@ -179,6 +179,16 @@ export function initScaffold(
     opts
   );
   copyFileIfMissing(
+    path.join(scaffoldRoot, 'templates', 'docs', '01-models.template.md'),
+    path.join(resolvedTarget, 'docs', 'specs', '01-models.md'),
+    opts
+  );
+  copyFileIfMissing(
+    path.join(scaffoldRoot, 'templates', 'docs', '02-decision-history.template.md'),
+    path.join(resolvedTarget, 'docs', 'specs', '02-decision-history.md'),
+    opts
+  );
+  copyFileIfMissing(
     path.join(scaffoldRoot, 'templates', 'docs', 'adr.template.md'),
     path.join(resolvedTarget, 'docs', 'adr', '0000-template.md'),
     opts

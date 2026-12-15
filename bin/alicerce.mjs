@@ -107,7 +107,7 @@ SDD v2 (Spec Kit + Specly + SpecDD):
   feature <new|list|verify> [slug]          Gerencia pacotes de feature (EARS/design/tasks)
   sdd new <caminho> [--force]               Cria micro-spec .sdd co-localizada ao módulo
   context [caminho] [--feature s] [--budget 4000]  Monta context pack mínimo + tokens
-  spec analyze [--json]                     Analisa ambiguidades e rastreabilidade REQ-xx
+  spec <analyze|summary> [--json]           Analisa consistência REQ-xx, modelos e exibe resumo
 
 Kanban v2, Subagentes & Economia de Tokens:
   kanban <list|stats|add|move|approve|escalate|sync-github>
@@ -394,15 +394,23 @@ async function main() {
   }
 
   if (cmd === 'spec') {
-    const sub = positionals[1];
+    const sub = positionals[1] || 'analyze';
     if (sub === 'analyze') {
       const report = analyzeSpecs(rootDir);
       if (asJson) {
         console.log(JSON.stringify(report, null, 2));
       } else {
+        const s = report.summary;
+        const m = s.modelsPresent;
         console.log(`=== Spec Analyze -> ${report.status.toUpperCase()} ===`);
         console.log(
-          `Requisitos: ${report.requirementsCount} (MUST=${report.mustRequirementsCount}, cobertos=${report.mustCoveredCount}/${report.mustRequirementsCount} -> ${report.coveragePercent}%) | Features=${report.featuresCount} | Ambiguidades=${report.ambiguitiesCount}`
+          `Requisitos: ${report.requirementsCount} (Obrigatórios=${s.mandatoryCount}, Opcionais=${s.optionalCount}, RF=${s.functionalCount}, RNF=${s.nonFunctionalCount}, DOM=${s.domainCount})`
+        );
+        console.log(
+          `Cobertura MUST: ${report.mustCoveredCount}/${report.mustRequirementsCount} (${report.coveragePercent}%) | Deve fazer=${s.shouldDoCount} | Não deve fazer=${s.mustNotDoCount} | Ambiguidades=${report.ambiguitiesCount}`
+        );
+        console.log(
+          `Modelos (01-models.md): Casos de Uso=${m.useCases ? 'OK' : 'PENDENTE'} | Classes=${m.classDiagram ? 'OK' : 'PENDENTE'} | DER=${m.der ? 'OK' : 'PENDENTE'} | MER=${m.mer ? 'OK' : 'PENDENTE'}`
         );
         for (const f of report.findings) {
           console.log(`  - [${f.severity}] ${f.file}: ${f.message}`);
@@ -412,7 +420,39 @@ async function main() {
       process.exitCode = report.status === 'pass' ? 0 : 1;
       return;
     }
-    console.error('Uso: alicerce spec analyze [--json]');
+    if (sub === 'summary') {
+      const report = analyzeSpecs(rootDir);
+      const s = report.summary;
+      const m = s.modelsPresent;
+      if (asJson) {
+        console.log(JSON.stringify({ status: report.status, summary: s }, null, 2));
+        return;
+      }
+      console.log('=== Resumo dos Requisitos Levantados (Padrão Sommerville) ===');
+      console.log(`Total de Requisitos: ${s.total} (Obrigatórios=${s.mandatoryCount} | Opcionais=${s.optionalCount})`);
+      console.log(`Classificação: RF=${s.functionalCount} | RNF=${s.nonFunctionalCount} | Domínio=${s.domainCount}`);
+      console.log(`Fronteira do Sistema: DEVE fazer=${s.shouldDoCount} | NÃO deve fazer=${s.mustNotDoCount}`);
+      console.log(
+        `Modelagem (docs/specs/01-models.md): Casos de Uso=${m.useCases ? 'OK' : 'PENDENTE'} | Classes=${m.classDiagram ? 'OK' : 'PENDENTE'} | DER=${m.der ? 'OK' : 'PENDENTE'} | MER=${m.mer ? 'OK' : 'PENDENTE'}`
+      );
+      console.log(`Histórico de Decisões (02-decision-history.md): ${s.decisionHistoryExists ? 'OK' : 'PENDENTE'}`);
+      if (s.requirements.length > 0) {
+        console.log('\nRequisitos:');
+        for (const r of s.requirements) {
+          console.log(`  - [${r.id}] (${r.category} | ${r.obligation} | ${r.priority}) ${r.title}`);
+        }
+      }
+      if (s.shouldDoItems.length > 0) {
+        console.log('\nO que o sistema DEVE fazer:');
+        for (const item of s.shouldDoItems) console.log(`  + ${item}`);
+      }
+      if (s.mustNotDoItems.length > 0) {
+        console.log('\nO que o sistema NÃO deve fazer:');
+        for (const item of s.mustNotDoItems) console.log(`  - ${item}`);
+      }
+      return;
+    }
+    console.error('Uso: alicerce spec <analyze|summary> [--json]');
     process.exitCode = 2;
     return;
   }

@@ -85,13 +85,15 @@ function updatePromptPreview() {
   const phase = document.getElementById('phase-select').value;
   const project = document.getElementById('spec-project-name').value || 'projeto-sdd';
   const pain = document.getElementById('block-pain').value.trim();
-  const rules = document.getElementById('block-rules').value.trim();
+  const mustNotDo = document.getElementById('block-must-not-do').value.trim();
 
   const phaseInstructions = {
+    interview:
+      'Use a skill sdd-interview (padrão Sommerville): levante requisitos Obrigatórios/Opcionais, o que DEVE/NÃO deve fazer, exiba o resumo e gere os 4 modelos (Casos de Uso, Classes, DER e MER) em docs/specs/01-models.md.',
     clarify:
       'Use a skill sdd-clarify: execute "alicerce spec analyze", resolva ambiguidades [NEEDS CLARIFICATION] e refine critérios em sintaxe EARS.',
     architecture:
-      'Use a skill sdd-architecture: leia docs/constitution.md e docs/specs/, defina arquitetura KISS, ADR, Threat Model e popule .alicerce/kanban.json.',
+      'Use a skill sdd-architecture: leia docs/constitution.md, docs/specs/00-spec.md e 01-models.md, defina arquitetura KISS, ADR, Threat Model e popule .alicerce/kanban.json.',
     design:
       'Use a skill sdd-design-handoff: crie docs/design/design-brief.md com tokens WCAG AA, breakpoints e prompts visuais.',
     implement:
@@ -117,9 +119,10 @@ function updatePromptPreview() {
     `Objetivo: ${phaseInstructions[phase]}`,
     '',
     pain ? `Resumo do Problema: ${pain}` : 'Spec completa em: docs/specs/00-spec.md',
-    rules ? `Restrições & Escopo Negativo: ${rules}` : '',
+    mustNotDo ? `Escopo Negativo (O que NÃO fazer): ${mustNotDo}` : '',
     '',
     'Regras inegociáveis:',
+    '- Consulte docs/specs/02-decision-history.md para não repetir soluções rejeitadas.',
     '- Respeite docs/constitution.md, WIP limits e Autonomy Gates por tamanho.',
     '- Use "alicerce compact -- <cmd>" para economizar tokens e valide com "alicerce gate all".',
   ].filter((x, idx, arr) => !(x === '' && arr[idx - 1] === ''));
@@ -139,16 +142,98 @@ function renderOverview() {
   document.getElementById('tokens-badge').textContent = `Tokens economizados: ${saved}`;
 }
 
+function renderReqList() {
+  const list = document.getElementById('req-list');
+  clearNode(list);
+  const reqs = state.spec?.requirements || [];
+  if (reqs.length === 0) {
+    list.appendChild(
+      el('li', { className: 'subtitle', textContent: 'Nenhum requisito adicionado ainda. Use os campos acima.' })
+    );
+    return;
+  }
+  reqs.forEach((r, idx) => {
+    const li = el('li', { className: 'actions-row' }, [
+      el('span', {
+        textContent: `[${r.id}] (${r.category || 'RF'} | ${r.obligation || 'Obrigatório'} | ${r.priority || 'MUST'}) ${r.title} — ${r.acceptance || '-'}`,
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-secondary',
+        textContent: 'Remover',
+        onclick: () => {
+          state.spec.requirements.splice(idx, 1);
+          renderReqList();
+        },
+      }),
+    ]);
+    list.appendChild(li);
+  });
+}
+
+function renderSpecSummary(summary) {
+  const metricsEl = document.getElementById('spec-summary-metrics');
+  const modelsEl = document.getElementById('spec-summary-models');
+  if (!summary) return;
+
+  metricsEl.textContent =
+    `Total: ${summary.total} requisito(s) | Obrigatórios: ${summary.mandatoryCount} | Opcionais: ${summary.optionalCount} | ` +
+    `RF: ${summary.functionalCount} | RNF: ${summary.nonFunctionalCount} | Domínio: ${summary.domainCount} | ` +
+    `DEVE fazer: ${summary.shouldDoCount} | NÃO deve fazer: ${summary.mustNotDoCount}`;
+
+  clearNode(modelsEl);
+  const m = summary.modelsPresent || {};
+  const items = [
+    ['Diagrama de Casos de Uso', m.useCases],
+    ['Diagrama de Classes', m.classDiagram],
+    ['Diagrama Entidade-Relacionamento (DER)', m.der],
+    ['Modelo Entidade-Relacionamento (MER)', m.mer],
+    ['Histórico de Decisões (02-decision-history.md)', summary.decisionHistoryExists],
+  ];
+  for (const [label, ok] of items) {
+    modelsEl.appendChild(el('li', { textContent: `${label}: ${ok ? 'OK' : 'Pendente'}` }));
+  }
+}
+
+function renderDecisions() {
+  const list = document.getElementById('decisions-list');
+  if (!list) return;
+  clearNode(list);
+  const entries = state.decisions || [];
+  if (entries.length === 0) {
+    list.appendChild(
+      el('li', { className: 'subtitle', textContent: 'Nenhuma decisão registrada ainda.' })
+    );
+    return;
+  }
+  for (const d of entries.slice().reverse()) {
+    const tag = d.status === 'rejected' ? 'REJEITADA (NÃO REUTILIZAR)' : 'ACEITA';
+    const alt = d.status === 'rejected' && d.alternative ? ` | Alternativa: ${d.alternative}` : '';
+    list.appendChild(
+      el('li', {
+        textContent: `[${d.date}] [${tag}] ${d.context}: ${d.solution} — Motivo: ${d.reason}${alt}`,
+      })
+    );
+  }
+}
+
 function renderSpecForm() {
   const spec = state.spec;
   if (!spec) return;
   const b = spec.blocks || {};
+  const m = spec.models || {};
   document.getElementById('spec-project-name').value = spec.projectName || '';
   document.getElementById('block-pain').value = b.purposeAndPain || '';
   document.getElementById('block-audience').value = b.audienceAndSuccess || '';
-  document.getElementById('block-rules').value = b.rulesAndNegativeScope || '';
+  document.getElementById('block-must-do').value = b.whatMustDo || b.rulesAndNegativeScope || '';
+  document.getElementById('block-must-not-do').value = b.whatMustNotDo || '';
   document.getElementById('block-priorities').value = b.prioritiesAndRequirements || '';
   document.getElementById('block-nfrs').value = b.designAndNfrs || '';
+  document.getElementById('model-use-cases').value = m.useCases || '';
+  document.getElementById('model-classes').value = m.classDiagram || '';
+  document.getElementById('model-der').value = m.der || '';
+  document.getElementById('model-mer').value = m.mer || '';
+  renderReqList();
   updatePromptPreview();
 }
 
@@ -481,12 +566,29 @@ async function init() {
   setupTabs();
   setupTheme();
 
-  ['harness-select', 'phase-select', 'spec-project-name', 'block-pain', 'block-rules'].forEach(
+  ['harness-select', 'phase-select', 'spec-project-name', 'block-pain', 'block-must-not-do'].forEach(
     (id) => {
       document.getElementById(id).addEventListener('input', updatePromptPreview);
       document.getElementById(id).addEventListener('change', updatePromptPreview);
     }
   );
+
+  document.getElementById('add-req-btn').addEventListener('click', () => {
+    const id = document.getElementById('req-id').value.trim().toUpperCase() || `REQ-${String((state.spec?.requirements?.length || 0) + 1).padStart(2, '0')}`;
+    const category = document.getElementById('req-category').value;
+    const obligation = document.getElementById('req-obligation').value;
+    const priority = obligation === 'Obrigatório' ? 'MUST' : 'SHOULD';
+    const title = document.getElementById('req-title').value.trim();
+    const acceptance = document.getElementById('req-acceptance').value.trim();
+    if (!title) return;
+    if (!state.spec) state.spec = { requirements: [] };
+    if (!Array.isArray(state.spec.requirements)) state.spec.requirements = [];
+    state.spec.requirements.push({ id, category, obligation, priority, title, acceptance: acceptance || '-' });
+    document.getElementById('req-id').value = '';
+    document.getElementById('req-title').value = '';
+    document.getElementById('req-acceptance').value = '';
+    renderReqList();
+  });
 
   document.getElementById('save-spec-btn').addEventListener('click', async () => {
     const statusEl = document.getElementById('spec-status');
@@ -499,14 +601,23 @@ async function init() {
           blocks: {
             purposeAndPain: document.getElementById('block-pain').value,
             audienceAndSuccess: document.getElementById('block-audience').value,
-            rulesAndNegativeScope: document.getElementById('block-rules').value,
+            whatMustDo: document.getElementById('block-must-do').value,
+            whatMustNotDo: document.getElementById('block-must-not-do').value,
             prioritiesAndRequirements: document.getElementById('block-priorities').value,
             designAndNfrs: document.getElementById('block-nfrs').value,
+          },
+          requirements: state.spec?.requirements || [],
+          models: {
+            useCases: document.getElementById('model-use-cases').value,
+            classDiagram: document.getElementById('model-classes').value,
+            der: document.getElementById('model-der').value,
+            mer: document.getElementById('model-mer').value,
           },
         }),
       });
       state.spec = data.spec;
-      statusEl.textContent = 'Salvo em docs/specs/00-spec.md!';
+      renderSpecSummary(data.summary);
+      statusEl.textContent = 'Salvo em 00-spec.md e 01-models.md!';
     } catch (err) {
       statusEl.textContent = `Erro: ${err.message}`;
     }
@@ -518,6 +629,7 @@ async function init() {
     box.hidden = false;
     document.getElementById('analyze-summary').textContent =
       `Status: ${res.status.toUpperCase()} | Requisitos: ${res.requirementsCount} | Cobertura MUST: ${res.coveragePercent}% | Ambiguidades: ${res.ambiguitiesCount}`;
+    renderSpecSummary(res.summary);
     const list = document.getElementById('analyze-findings');
     clearNode(list);
     if (res.findings.length === 0) {
@@ -527,6 +639,23 @@ async function init() {
         list.appendChild(el('li', { textContent: `[${f.severity}] ${f.file}: ${f.message}` }));
       }
     }
+  });
+
+  document.getElementById('decision-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await api('/api/decisions', {
+      method: 'POST',
+      body: JSON.stringify({
+        status: document.getElementById('decision-status').value,
+        context: document.getElementById('decision-context').value,
+        solution: document.getElementById('decision-solution').value,
+        reason: document.getElementById('decision-reason').value,
+        alternative: document.getElementById('decision-alternative').value,
+      }),
+    });
+    state.decisions = res.entries || [];
+    e.target.reset();
+    renderDecisions();
   });
 
   document.getElementById('ctx-build-btn').addEventListener('click', async () => {
@@ -634,7 +763,7 @@ async function init() {
     document.getElementById('helpchat-status').textContent = 'Prompt do Agente Professor copiado!';
   });
 
-  const [overview, specRes, featRes, kanbanRes, reportRes, ledgerRes, skillsRes] = await Promise.all([
+  const [overview, specRes, featRes, kanbanRes, reportRes, ledgerRes, skillsRes, decisionsRes] = await Promise.all([
     api('/api/overview'),
     api('/api/spec'),
     api('/api/features'),
@@ -642,6 +771,7 @@ async function init() {
     api('/api/reports/latest'),
     api('/api/ledger'),
     api('/api/skills'),
+    api('/api/decisions'),
   ]);
 
   state.overview = overview;
@@ -651,9 +781,12 @@ async function init() {
   state.report = reportRes.report;
   state.ledger = ledgerRes;
   state.skills = skillsRes.skills || [];
+  state.decisions = decisionsRes.entries || [];
 
   renderOverview();
   renderSpecForm();
+  renderSpecSummary(specRes.summary);
+  renderDecisions();
   renderFeatures();
   renderKanban();
   renderAudit();

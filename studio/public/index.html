@@ -45,12 +45,12 @@
     <section id="tab-planner" class="tab-panel active" role="tabpanel">
       <div class="panel-header">
         <div>
-          <h2>Planejador SDD v2 — 5 Blocos, Features EARS &amp; Context Pack</h2>
-          <p>Especifique antes do código, valide consistência cruzada e monte o pacote mínimo de contexto dentro do budget.</p>
+          <h2>Planejador SDD v2 — Requisitos (Sommerville), Modelos &amp; Context Pack</h2>
+          <p>Especifique requisitos obrigatórios e opcionais, o que o sistema deve e não deve fazer, gere os 4 modelos (Casos de Uso, Classes, DER, MER) e visualize o resumo.</p>
         </div>
         <div class="actions-row">
           <button type="button" class="btn btn-secondary" id="analyze-spec-btn">Analisar Consistência</button>
-          <button type="button" class="btn btn-primary" id="save-spec-btn">Salvar Spec (00-spec.md)</button>
+          <button type="button" class="btn btn-primary" id="save-spec-btn">Salvar Spec &amp; Modelos</button>
           <span class="status-msg" id="spec-status" aria-live="polite"></span>
         </div>
       </div>
@@ -61,6 +61,12 @@
         <ul id="analyze-findings" class="compact-list"></ul>
       </div>
 
+      <div id="spec-summary-card" class="card">
+        <h3>Resumo dos Requisitos Levantados (Padrão Sommerville)</h3>
+        <p id="spec-summary-metrics" class="subtitle">Salve ou analise a especificação para gerar o resumo consolidado.</p>
+        <ul id="spec-summary-models" class="compact-list"></ul>
+      </div>
+
       <div class="planner-grid">
         <form id="spec-form" class="card form-stack">
           <div class="field">
@@ -69,28 +75,55 @@
           </div>
 
           <div class="field">
-            <label for="block-pain">1. Propósito e Dor (Por que existe?)</label>
-            <textarea id="block-pain" rows="3" placeholder="Qual problema real resolve e como é feito hoje sem o sistema?"></textarea>
+            <label for="block-pain">1. Propósito, Viabilidade e Dor</label>
+            <textarea id="block-pain" rows="2" placeholder="Qual problema real resolve, como é feito hoje e restrições de viabilidade?"></textarea>
           </div>
 
           <div class="field">
-            <label for="block-audience">2. Público-Alvo e Critério de Sucesso</label>
-            <textarea id="block-audience" rows="2" placeholder="Quem usa e qual resultado mensurável prova sucesso na v1?"></textarea>
+            <label for="block-audience">2. Stakeholders, Público-Alvo e Critério de Sucesso</label>
+            <textarea id="block-audience" rows="2" placeholder="Quem usa/administra e qual métrica comprova sucesso na v1?"></textarea>
           </div>
 
           <div class="field">
-            <label for="block-rules">3. Regras de Negócio e Escopo Negativo (O que fica FORA da v1)</label>
-            <textarea id="block-rules" rows="3" placeholder="Liste regras essenciais e o que NÃO deve ser inventado na v1."></textarea>
+            <label for="block-must-do">3a. O que o Sistema DEVE Fazer (Capacidades e Regras)</label>
+            <textarea id="block-must-do" rows="3" placeholder="Um item por linha: capacidades essenciais e regras de domínio que o sistema DEVE cumprir."></textarea>
           </div>
 
           <div class="field">
-            <label for="block-priorities">4. Prioridades MoSCoW e Requisitos (REQ-xx)</label>
-            <textarea id="block-priorities" rows="3" placeholder="MUST: núcleo mínimo. SHOULD/COULD: melhorias futuras."></textarea>
+            <label for="block-must-not-do">3b. O que o Sistema NÃO Deve Fazer (Escopo Negativo / Exclusões)</label>
+            <textarea id="block-must-not-do" rows="3" placeholder="Um item por linha: tudo o que fica explicitamente FORA da v1 para evitar scope creep."></textarea>
           </div>
 
           <div class="field">
-            <label for="block-nfrs">5. Visual, Stack e NFRs (Segurança, Compatibilidade, WCAG)</label>
-            <textarea id="block-nfrs" rows="3" placeholder="Plataformas alvo, stack, proteção de dados/PII, acessibilidade WCAG 2.1 AA, performance."></textarea>
+            <label>4. Catálogo de Requisitos (Obrigatórios vs. Opcionais)</label>
+            <div class="inline-form">
+              <input type="text" id="req-id" placeholder="REQ-01" aria-label="ID do requisito">
+              <select id="req-category" aria-label="Tipo do requisito">
+                <option value="RF">RF (Funcional)</option>
+                <option value="RNF">RNF (Não-Funcional)</option>
+                <option value="DOM">DOM (Domínio)</option>
+              </select>
+              <select id="req-obligation" aria-label="Obrigatoriedade">
+                <option value="Obrigatório">Obrigatório (MUST)</option>
+                <option value="Opcional">Opcional (SHOULD/COULD)</option>
+              </select>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="req-title" placeholder="Descrição do requisito" aria-label="Descrição do requisito">
+              <input type="text" id="req-acceptance" placeholder="Critério verificável (Dado/Quando/Então)" aria-label="Critério verificável">
+              <button type="button" class="btn btn-secondary" id="add-req-btn">Adicionar</button>
+            </div>
+            <ul id="req-list" class="compact-list"></ul>
+          </div>
+
+          <div class="field">
+            <label for="block-priorities">Notas de Prioridade (MoSCoW)</label>
+            <textarea id="block-priorities" rows="2" placeholder="Observações sobre priorização MUST / SHOULD / COULD / WON'T."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="block-nfrs">5. Requisitos Não-Funcionais (Produto, Organizacionais, Externos) &amp; Stack</label>
+            <textarea id="block-nfrs" rows="3" placeholder="Segurança/PII, WCAG 2.1 AA, performance, LGPD, plataformas alvo e stack."></textarea>
           </div>
         </form>
 
@@ -110,6 +143,7 @@
             <div class="field">
               <label for="phase-select">Fase do Fluxo</label>
               <select id="phase-select">
+                <option value="interview">Estabelecer Requisitos (Sommerville / sdd-interview)</option>
                 <option value="clarify">Clarificar Spec &amp; EARS (sdd-clarify)</option>
                 <option value="architecture">Arquitetura + ADR + Threat Model</option>
                 <option value="design">Design Handoff (Stitch / Tokens / WCAG)</option>
@@ -145,6 +179,50 @@
             <ul id="ctx-sources" class="compact-list"></ul>
           </div>
         </aside>
+      </div>
+
+      <div class="card form-stack" id="models-card">
+        <div>
+          <h3>Modelagem de Sistema — Sommerville (<code>docs/specs/01-models.md</code>)</h3>
+          <p class="subtitle">Documente os 4 artefatos ao fim do levantamento de requisitos seguindo boas práticas de coesão, fronteira e normalização (3FN).</p>
+        </div>
+        <div class="planner-grid">
+          <div class="field">
+            <label for="model-use-cases">1. Diagrama de Casos de Uso (Mermaid)</label>
+            <textarea id="model-use-cases" rows="6"></textarea>
+          </div>
+          <div class="field">
+            <label for="model-classes">2. Diagrama de Classes (Mermaid)</label>
+            <textarea id="model-classes" rows="6"></textarea>
+          </div>
+          <div class="field">
+            <label for="model-der">3. Diagrama Entidade-Relacionamento — DER (Mermaid)</label>
+            <textarea id="model-der" rows="6"></textarea>
+          </div>
+          <div class="field">
+            <label for="model-mer">4. Modelo Entidade-Relacionamento — MER (Dicionário de Dados)</label>
+            <textarea id="model-mer" rows="6"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card form-stack" id="decisions-card">
+        <div>
+          <h3>Histórico de Mudanças Aceitas e Rejeitadas (<code>docs/specs/02-decision-history.md</code>)</h3>
+          <p class="subtitle">Registre o que foi validado e o que foi rejeitado para evitar repetir soluções que não deram certo.</p>
+        </div>
+        <form id="decision-form" class="inline-form">
+          <select id="decision-status" aria-label="Tipo de decisão">
+            <option value="accepted">Aceita / Validada</option>
+            <option value="rejected">Rejeitada (Não reutilizar)</option>
+          </select>
+          <input type="text" id="decision-context" required placeholder="Contexto / REQ-xx">
+          <input type="text" id="decision-solution" required placeholder="Solução aplicada ou tentada">
+          <input type="text" id="decision-reason" required placeholder="Motivo da aprovação ou rejeição">
+          <input type="text" id="decision-alternative" placeholder="Alternativa (se rejeitada)">
+          <button type="submit" class="btn btn-secondary">Registrar Decisão</button>
+        </form>
+        <ul id="decisions-list" class="compact-list"></ul>
       </div>
 
       <div class="card">

@@ -82,7 +82,7 @@ describe('Alicerce Studio API & Segurança', () => {
     const skillsJson = await skillsRes.json();
     assert.equal(skillsJson.skills.length, 20);
 
-    // 4. Spec POST -> grava docs/specs/00-spec.md + Analyze
+    // 4. Spec POST -> grava docs/specs/00-spec.md + 01-models.md + summary + Decisions
     const specPost = await fetch(`${baseUrl}/api/spec`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -90,13 +90,55 @@ describe('Alicerce Studio API & Segurança', () => {
         projectName: 'App Studio Test',
         blocks: {
           purposeAndPain: 'Resolver organização SDD sem improviso.',
-          rulesAndNegativeScope: 'Sem painel admin na v1.',
+          whatMustDo: 'Validar entradas na borda',
+          whatMustNotDo: 'Sem painel admin na v1.',
         },
+        requirements: [
+          {
+            id: 'REQ-01',
+            category: 'RF',
+            obligation: 'Obrigatório',
+            priority: 'MUST',
+            title: 'Cadastro principal',
+            acceptance: 'Retorna 201',
+          },
+          {
+            id: 'REQ-02',
+            category: 'RF',
+            obligation: 'Opcional',
+            priority: 'SHOULD',
+            title: 'Exportação CSV',
+            acceptance: 'Gera CSV válido',
+          },
+        ],
       }),
     });
     assert.equal(specPost.status, 200);
+    const specJson = await specPost.json();
+    assert.equal(specJson.summary.mandatoryCount, 1);
+    assert.equal(specJson.summary.optionalCount, 1);
+    assert.equal(specJson.summary.modelsPresent.complete, true);
+
     const specMd = fs.readFileSync(path.join(dir, 'docs', 'specs', '00-spec.md'), 'utf8');
     assert.ok(specMd.includes('Resolver organização SDD sem improviso.'));
+    const modelsMd = fs.readFileSync(path.join(dir, 'docs', 'specs', '01-models.md'), 'utf8');
+    assert.ok(modelsMd.includes('classDiagram'));
+    assert.ok(modelsMd.includes('erDiagram'));
+
+    const decPost = await fetch(`${baseUrl}/api/decisions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: 'rejected',
+        context: 'REQ-01',
+        solution: 'Salvar tokens em localStorage',
+        reason: 'Risco de XSS',
+        alternative: 'Cookie HttpOnly',
+      }),
+    });
+    assert.equal(decPost.status, 201);
+    const histMd = fs.readFileSync(path.join(dir, 'docs', 'specs', '02-decision-history.md'), 'utf8');
+    assert.ok(histMd.includes('Salvar tokens em localStorage'));
 
     const analyzeRes = await fetch(`${baseUrl}/api/spec/analyze`);
     assert.equal(analyzeRes.status, 200);

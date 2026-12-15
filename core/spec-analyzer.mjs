@@ -6,18 +6,55 @@ import { countBlockingFindings, SEVERITY } from './utils.mjs';
 const CLARIFY_REGEX = /\[NEEDS CLARIFICATION[^\]]*\]|\bTBD\b|\?\?\?/gi;
 const EARS_REGEX = /\b(?:WHEN|IF|WHILE|WHERE)\b.*\b(?:SHALL|DEVE)\b/i;
 
+function normalizePriority(raw) {
+  const upper = String(raw || '').trim().toUpperCase();
+  if (upper === "WON'T" || upper === 'WONT') return 'WONT';
+  if (['MUST', 'SHOULD', 'COULD', 'WONT'].includes(upper)) return upper;
+  return 'MUST';
+}
+
+function normalizeObligation(raw, priority) {
+  const upper = String(raw || '').trim().toUpperCase();
+  if (upper.includes('OBRIGAT')) return 'Obrigatório';
+  if (upper.includes('OPCION') || upper.includes('DESEJ')) return 'Opcional';
+  if (upper.includes('EXCLU') || upper.includes('NAO') || upper.includes('NÃO')) return 'Excluído';
+  if (priority === 'MUST') return 'Obrigatório';
+  if (priority === 'WONT') return 'Excluído';
+  return 'Opcional';
+}
+
+function normalizeCategory(raw) {
+  const upper = String(raw || '').trim().toUpperCase();
+  if (upper === 'RNF' || upper.includes('NÃO-FUNCIONAL') || upper.includes('NAO-FUNCIONAL')) return 'RNF';
+  if (upper === 'DOM' || upper.includes('DOMÍNIO') || upper.includes('DOMINIO')) return 'DOM';
+  return 'RF';
+}
+
 function extractRequirementsFromSpec(raw, fileRel) {
   const reqs = new Map();
   for (const line of raw.split(/\r?\n/)) {
-    // Tabela markdown: | REQ-01 | ... | MUST | ... |
-    const tableMatch = line.match(/^\|\s*(REQ-[A-Z0-9-]+)\s*\|([^|]*)\|([^|]*)\|/);
+    // Tabela 6 colunas (Sommerville): | REQ-01 | RF | Obrigatório | Titulo | MUST | Critério |
+    const sixColMatch = line.match(
+      /^\|\s*(REQ-[A-Z0-9-]+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|/i
+    );
+    if (sixColMatch) {
+      const id = sixColMatch[1].trim().toUpperCase();
+      const category = normalizeCategory(sixColMatch[2]);
+      const priority = normalizePriority(sixColMatch[5]);
+      const obligation = normalizeObligation(sixColMatch[3], priority);
+      const title = sixColMatch[4].trim();
+      reqs.set(id, { id, category, obligation, title, priority, file: fileRel });
+      continue;
+    }
+
+    // Tabela 4 colunas (legado): | REQ-01 | Titulo | MUST | Critério |
+    const tableMatch = line.match(/^\|\s*(REQ-[A-Z0-9-]+)\s*\|([^|]*)\|([^|]*)\|/i);
     if (tableMatch) {
-      const id = tableMatch[1].trim();
-      const prioRaw = tableMatch[3].trim().toUpperCase();
-      const priority = ['MUST', 'SHOULD', 'COULD', 'WONT', "WON'T"].includes(prioRaw)
-        ? prioRaw
-        : 'MUST';
-      reqs.set(id, { id, priority, file: fileRel });
+      const id = tableMatch[1].trim().toUpperCase();
+      const title = tableMatch[2].trim();
+      const priority = normalizePriority(tableMatch[3]);
+      const obligation = normalizeObligation('', priority);
+      reqs.set(id, { id, category: 'RF', obligation, title, priority, file: fileRel });
       continue;
     }
 
@@ -25,13 +62,78 @@ function extractRequirementsFromSpec(raw, fileRel) {
     const bulletMatch = line.match(/\b(REQ-[A-Z0-9-]+)\b(?:\s*\((MUST|SHOULD|COULD|WONT)\))?/i);
     if (bulletMatch) {
       const id = bulletMatch[1].toUpperCase();
-      const priority = (bulletMatch[2] || 'MUST').toUpperCase();
+      const priority = normalizePriority(bulletMatch[2] || 'MUST');
       if (!reqs.has(id)) {
-        reqs.set(id, { id, priority, file: fileRel });
+        reqs.set(id, {
+          id,
+          category: 'RF',
+          obligation: normalizeObligation('', priority),
+          title: id,
+          priority,
+          file: fileRel,
+        });
       }
     }
   }
   return reqs;
+}
+
+function extractBoundaryLists(raw) {
+  const shouldDo = [];
+  const mustNotDo = [];
+  let section = null;
+
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (/^###\s+.*(N[ÃA]O\s+Deve\s+Fazer|Escopo\s+Negativo)/i.test(trimmed)) {
+      section = 'mustNotDo';
+      continue;
+    }
+    if (/^###\s+.*(DEVE\s+Fazer|Regras\s+Essenciais)/i.test(trimmed)) {
+      section = 'shouldDo';
+      continue;
+    }
+    if (/^##\s+/.test(trimmed) || /^###\s+/.test(trimmed)) {
+      section = null;
+      continue;
+    }
+    if (section && /^[-*]\s+/.test(trimmed)) {
+      const item = trimmed.replace(/^[-*]\s+/, '').trim();
+      if (!item || /^_.*_$/.test(item)) continue;
+      if (section === 'shouldDo') shouldDo.push(item);
+      if (section === 'mustNotDo') mustNotDo.push(item);
+    }
+  }
+
+  return { shouldDo, mustNotDo };
+}
+
+export function inspectModelsDocument(rootDir) {
+  const modelsPath = path.join(path.resolve(rootDir), 'docs', 'specs', '01-models.md');
+  if (!fs.existsSync(modelsPath)) {
+    return {
+      exists: false,
+      useCases: false,
+      classDiagram: false,
+      der: false,
+      mer: false,
+      complete: false,
+    };
+  }
+  const raw = fs.readFileSync(modelsPath, 'utf8');
+  const useCases = /casos?\s+de\s+uso/i.test(raw) && /flowchart|usecase/i.test(raw);
+  const classDiagram = /diagrama\s+de\s+classes/i.test(raw) && /classDiagram/i.test(raw);
+  const der = /diagrama\s+entidade[- ]relacionamento|\bDER\b/i.test(raw) && /erDiagram/i.test(raw);
+  const mer = /modelo\s+entidade[- ]relacionamento|\bMER\b/i.test(raw) && /\|\s*Atributo\s*\|/i.test(raw);
+
+  return {
+    exists: true,
+    useCases,
+    classDiagram,
+    der,
+    mer,
+    complete: useCases && classDiagram && der && mer,
+  };
 }
 
 export function analyzeSpecs(rootDir) {
@@ -43,6 +145,7 @@ export function analyzeSpecs(rootDir) {
   const allReqs = new Map();
   let ambiguitiesCount = 0;
   let featuresCount = 0;
+  let boundary = { shouldDo: [], mustNotDo: [] };
 
   if (!fs.existsSync(rootSpecPath)) {
     findings.push({
@@ -54,6 +157,7 @@ export function analyzeSpecs(rootDir) {
     });
   } else {
     const raw = fs.readFileSync(rootSpecPath, 'utf8');
+    boundary = extractBoundaryLists(raw);
     const matches = raw.match(CLARIFY_REGEX) || [];
     if (matches.length > 0) {
       ambiguitiesCount += matches.length;
@@ -68,6 +172,30 @@ export function analyzeSpecs(rootDir) {
     for (const [id, info] of extractRequirementsFromSpec(raw, 'docs/specs/00-spec.md')) {
       allReqs.set(id, info);
     }
+  }
+
+  const modelsPresent = inspectModelsDocument(resolvedRoot);
+  if (!modelsPresent.exists) {
+    findings.push({
+      severity: SEVERITY.MEDIUM,
+      rule: 'spec-missing-models',
+      file: 'docs/specs/01-models.md',
+      message: 'Modelagem de sistema (Casos de Uso, Classes, DER e MER) não encontrada em docs/specs/01-models.md.',
+      remediation: 'Use a skill sdd-interview ou o Planejador SDD no Studio para gerar docs/specs/01-models.md.',
+    });
+  } else if (!modelsPresent.complete) {
+    const missing = [];
+    if (!modelsPresent.useCases) missing.push('Casos de Uso');
+    if (!modelsPresent.classDiagram) missing.push('Diagrama de Classes');
+    if (!modelsPresent.der) missing.push('DER');
+    if (!modelsPresent.mer) missing.push('MER');
+    findings.push({
+      severity: SEVERITY.MEDIUM,
+      rule: 'spec-incomplete-models',
+      file: 'docs/specs/01-models.md',
+      message: `Modelagem incompleta em docs/specs/01-models.md. Faltando: ${missing.join(', ')}.`,
+      remediation: 'Complete os 4 artefatos de Sommerville (Casos de Uso, Classes, DER e MER).',
+    });
   }
 
   if (fs.existsSync(specsDir)) {
@@ -131,8 +259,22 @@ export function analyzeSpecs(rootDir) {
 
   let mustTotal = 0;
   let mustCovered = 0;
+  let mandatoryCount = 0;
+  let optionalCount = 0;
+  let excludedReqCount = 0;
+  let functionalCount = 0;
+  let nonFunctionalCount = 0;
+  let domainCount = 0;
 
   for (const req of allReqs.values()) {
+    if (req.obligation === 'Obrigatório') mandatoryCount++;
+    else if (req.obligation === 'Excluído') excludedReqCount++;
+    else optionalCount++;
+
+    if (req.category === 'RNF') nonFunctionalCount++;
+    else if (req.category === 'DOM') domainCount++;
+    else functionalCount++;
+
     if (req.priority === 'MUST') {
       mustTotal++;
       if (referencedReqIds.has(req.id)) {
@@ -151,6 +293,24 @@ export function analyzeSpecs(rootDir) {
 
   const coveragePercent = mustTotal > 0 ? Math.round((mustCovered / mustTotal) * 100) : 100;
   const blocking = countBlockingFindings(findings);
+  const decisionHistoryExists = fs.existsSync(path.join(specsDir, '02-decision-history.md'));
+
+  const summary = {
+    total: allReqs.size,
+    mandatoryCount,
+    optionalCount,
+    excludedCount: excludedReqCount + boundary.mustNotDo.length,
+    shouldDoCount: boundary.shouldDo.length,
+    mustNotDoCount: boundary.mustNotDo.length,
+    functionalCount,
+    nonFunctionalCount,
+    domainCount,
+    modelsPresent,
+    decisionHistoryExists,
+    requirements: Array.from(allReqs.values()),
+    shouldDoItems: boundary.shouldDo,
+    mustNotDoItems: boundary.mustNotDo,
+  };
 
   return {
     status: blocking > 0 ? 'fail' : 'pass',
@@ -160,6 +320,7 @@ export function analyzeSpecs(rootDir) {
     coveragePercent,
     featuresCount,
     ambiguitiesCount,
+    summary,
     findings,
   };
 }

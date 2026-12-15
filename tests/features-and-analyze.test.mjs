@@ -65,4 +65,45 @@ describe('Features EARS & Spec Analyzer', () => {
     assert.equal(report2.ambiguitiesCount, 0);
     assert.ok(report2.findings.some((f) => f.rule === 'spec-orphan-task-req'));
   });
+
+  it('gera 01-models.md e 02-decision-history.md no scaffold e calcula resumo Sommerville no analyzeSpecs', () => {
+    const dir = makeTempDir();
+    initScaffold(dir, { installHooks: false });
+
+    assert.equal(fs.existsSync(path.join(dir, 'docs', 'specs', '01-models.md')), true);
+    assert.equal(fs.existsSync(path.join(dir, 'docs', 'specs', '02-decision-history.md')), true);
+
+    const specPath = path.join(dir, 'docs', 'specs', '00-spec.md');
+    fs.writeFileSync(
+      specPath,
+      `# Spec Teste
+
+### O que o Sistema DEVE Fazer
+- Autenticar usuários via token
+- Validar entradas na borda
+
+### O que o Sistema NÃO Deve Fazer
+- Sem painel multi-tenant na v1
+
+| ID | Tipo | Obrigatoriedade | Requisito | Prioridade | Critério de Aceitação Verificável |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| REQ-01 | RF | Obrigatório | Login seguro | MUST | Dado token válido, retorna 200 |
+| REQ-02 | RNF | Obrigatório | Latência < 200ms | MUST | P95 < 200ms |
+| REQ-03 | RF | Opcional | Exportar CSV | SHOULD | Gera arquivo UTF-8 |
+`,
+      'utf8'
+    );
+
+    const report = analyzeSpecs(dir);
+    assert.equal(report.summary.total, 3);
+    assert.equal(report.summary.mandatoryCount, 2);
+    assert.equal(report.summary.optionalCount, 1);
+    assert.equal(report.summary.functionalCount, 2);
+    assert.equal(report.summary.nonFunctionalCount, 1);
+    assert.equal(report.summary.shouldDoCount, 2);
+    assert.equal(report.summary.mustNotDoCount, 1);
+    assert.equal(report.summary.modelsPresent.complete, true);
+    assert.equal(report.summary.decisionHistoryExists, true);
+  });
 });
+
