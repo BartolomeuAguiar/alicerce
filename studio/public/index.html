@@ -195,9 +195,15 @@
       </div>
 
       <div class="card form-stack" id="models-card">
-        <div>
-          <h3>Modelagem de Sistema — Sommerville (<code>docs/specs/01-models.md</code>)</h3>
-          <p class="subtitle">Documente os 4 artefatos ao fim do levantamento de requisitos seguindo boas práticas de coesão, fronteira e normalização (3FN).</p>
+        <div class="table-controls">
+          <div>
+            <h3>Modelagem de Sistema — Sommerville &amp; UML (<code>docs/specs/01-models.md</code>)</h3>
+            <p class="subtitle">Gere versões iniciais com base nos requisitos informados ou edite Casos de Uso, Classes, DER, MER, Sequência e Estados.</p>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="propose-models-btn">Propor Modelos Iniciais (DER, MER &amp; UML)</button>
+            <span class="status-msg" id="propose-status" aria-live="polite"></span>
+          </div>
         </div>
         <div class="planner-grid">
           <div class="field">
@@ -216,7 +222,34 @@
             <label for="model-mer">4. Modelo Entidade-Relacionamento — MER (Dicionário de Dados)</label>
             <textarea id="model-mer" rows="6"></textarea>
           </div>
+          <div class="field">
+            <label for="model-sequence">5. Diagrama de Sequência — UML (Mermaid)</label>
+            <textarea id="model-sequence" rows="6"></textarea>
+          </div>
+          <div class="field">
+            <label for="model-state">6. Diagrama de Estados — UML (Mermaid)</label>
+            <textarea id="model-state" rows="6"></textarea>
+          </div>
         </div>
+      </div>
+
+      <div class="card form-stack" id="uml-viewer-card">
+        <div class="table-controls">
+          <div>
+            <h3>Visualizador Interativo UML — Casos de Uso &amp; Essenciais</h3>
+            <p class="subtitle">Visualize no navegador Casos de Uso (atores e fronteira), Classes, Sequência e Estados em tempo real.</p>
+          </div>
+          <div class="actions-row">
+            <select id="uml-diagram-select" aria-label="Selecionar diagrama UML">
+              <option value="useCases">Diagrama de Casos de Uso</option>
+              <option value="classDiagram">Diagrama de Classes</option>
+              <option value="sequenceDiagram">Diagrama de Sequência</option>
+              <option value="stateDiagram">Diagrama de Estados</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="uml-export-svg">Exportar UML (.svg)</button>
+          </div>
+        </div>
+        <div id="uml-svg-canvas" class="der-canvas"></div>
       </div>
 
       <div class="card form-stack" id="er-mer-viewer-card">

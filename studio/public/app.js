@@ -5,6 +5,16 @@ import {
   renderDerSvg,
   renderMerView,
 } from './er-viewer.js';
+import {
+  parseClassDiagramMermaid,
+  parseSequenceMermaid,
+  parseStateMermaid,
+  parseUseCaseMermaid,
+  renderClassSvg,
+  renderSequenceSvg,
+  renderStateSvg,
+  renderUseCaseSvg,
+} from './uml-viewer.js';
 
 const COLUMNS = [
   { id: 'backlog', label: 'Backlog' },
@@ -27,6 +37,7 @@ const state = {
   erSelectedEntity: null,
   erZoom: 1,
   erSvgEl: null,
+  umlSvgEl: null,
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -298,10 +309,34 @@ function renderSpecForm() {
   document.getElementById('model-classes').value = m.classDiagram || '';
   document.getElementById('model-der').value = m.der || '';
   document.getElementById('model-mer').value = m.mer || '';
+  document.getElementById('model-sequence').value = m.sequenceDiagram || '';
+  document.getElementById('model-state').value = m.stateDiagram || '';
   renderReqList();
   updateMermaidStatuses();
   refreshErMerViewer();
+  refreshUmlViewer();
   updatePromptPreview();
+}
+
+function refreshUmlViewer() {
+  const canvas = document.getElementById('uml-svg-canvas');
+  const select = document.getElementById('uml-diagram-select');
+  if (!canvas || !select) return;
+  const kind = select.value;
+
+  if (kind === 'useCases') {
+    const model = parseUseCaseMermaid(document.getElementById('model-use-cases').value);
+    state.umlSvgEl = renderUseCaseSvg(canvas, model);
+  } else if (kind === 'classDiagram') {
+    const model = parseClassDiagramMermaid(document.getElementById('model-classes').value);
+    state.umlSvgEl = renderClassSvg(canvas, model);
+  } else if (kind === 'sequenceDiagram') {
+    const model = parseSequenceMermaid(document.getElementById('model-sequence').value);
+    state.umlSvgEl = renderSequenceSvg(canvas, model);
+  } else if (kind === 'stateDiagram') {
+    const model = parseStateMermaid(document.getElementById('model-state').value);
+    state.umlSvgEl = renderStateSvg(canvas, model);
+  }
 }
 
 function refreshErMerViewer() {
@@ -750,6 +785,8 @@ async function init() {
             classDiagram: document.getElementById('model-classes').value,
             der: document.getElementById('model-der').value,
             mer: document.getElementById('model-mer').value,
+            sequenceDiagram: document.getElementById('model-sequence').value,
+            stateDiagram: document.getElementById('model-state').value,
           },
         }),
       });
@@ -763,8 +800,50 @@ async function init() {
     }
   });
 
+  document.getElementById('propose-models-btn').addEventListener('click', async () => {
+    const statusEl = document.getElementById('propose-status');
+    statusEl.textContent = 'Gerando proposta...';
+    try {
+      const { models } = await api('/api/spec/propose-models', {
+        method: 'POST',
+        body: JSON.stringify({
+          projectName: document.getElementById('spec-project-name').value,
+          blocks: {
+            purposeAndPain: document.getElementById('block-pain').value,
+            audienceAndSuccess: document.getElementById('block-audience').value,
+            whatMustDo: document.getElementById('block-must-do').value,
+          },
+          requirements: state.spec?.requirements || [],
+        }),
+      });
+      document.getElementById('model-use-cases').value = models.useCases || '';
+      document.getElementById('model-classes').value = models.classDiagram || '';
+      document.getElementById('model-der').value = models.der || '';
+      document.getElementById('model-mer').value = models.mer || '';
+      document.getElementById('model-sequence').value = models.sequenceDiagram || '';
+      document.getElementById('model-state').value = models.stateDiagram || '';
+      state.erPositions.clear();
+      updateMermaidStatuses();
+      refreshErMerViewer();
+      refreshUmlViewer();
+      statusEl.textContent = 'Proposta gerada! Revise e salve.';
+    } catch (err) {
+      statusEl.textContent = `Erro: ${err.message}`;
+    }
+  });
+
   ['model-use-cases', 'model-classes', 'model-der'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateMermaidStatuses);
+  });
+
+  ['model-use-cases', 'model-classes', 'model-sequence', 'model-state'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', refreshUmlViewer);
+  });
+
+  document.getElementById('uml-diagram-select').addEventListener('change', refreshUmlViewer);
+  document.getElementById('uml-export-svg').addEventListener('click', () => {
+    const kind = document.getElementById('uml-diagram-select').value;
+    exportSvgElement(state.umlSvgEl, `uml-${kind}.svg`);
   });
 
   ['model-der', 'model-mer', 'mer-filter-input'].forEach((id) => {

@@ -125,6 +125,23 @@ describe('Alicerce Studio API & Segurança', () => {
     const modelsMd = fs.readFileSync(path.join(dir, 'docs', 'specs', '01-models.md'), 'utf8');
     assert.ok(modelsMd.includes('classDiagram'));
     assert.ok(modelsMd.includes('erDiagram'));
+    assert.ok(modelsMd.includes('sequenceDiagram'));
+    assert.ok(modelsMd.includes('stateDiagram-v2'));
+
+    const proposeRes = await fetch(`${baseUrl}/api/spec/propose-models`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        projectName: 'App Studio Test',
+        blocks: { audienceAndSuccess: 'Cliente, Gerente', whatMustDo: 'Criar pedidos' },
+        requirements: [{ id: 'REQ-01', category: 'RF', title: 'Cadastrar pedidos' }],
+      }),
+    });
+    assert.equal(proposeRes.status, 200);
+    const proposed = await proposeRes.json();
+    assert.ok(proposed.models.der.includes('erDiagram'));
+    assert.ok(proposed.models.mer.includes('### Entidade:'));
+    assert.ok(proposed.models.sequenceDiagram.includes('sequenceDiagram'));
 
     const decPost = await fetch(`${baseUrl}/api/decisions`, {
       method: 'POST',

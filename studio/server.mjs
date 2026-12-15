@@ -19,6 +19,7 @@ import {
 } from '../core/kanban.mjs';
 import { readLedger, verifyLedger } from '../core/ledger.mjs';
 import { analyzeSpecs } from '../core/spec-analyzer.mjs';
+import { proposeModelsFromSpec } from '../core/model-proposer.mjs';
 import { ensureDir, readJsonSafe, writeJsonPretty } from '../core/utils.mjs';
 import { listWorktrees } from '../core/worktree.mjs';
 
@@ -117,6 +118,25 @@ function getDefaultModels() {
 | :--- | :--- | :--- | :--- |
 | \`id\` | \`UUID\` | \`PK, NOT NULL\` | Identificador único |
 | \`nome\` | \`VARCHAR(120)\` | \`NOT NULL\` | Nome principal |`,
+    sequenceDiagram: `sequenceDiagram
+    actor Usuario
+    participant API as Controlador / API
+    participant Svc as ServicoDominio
+    participant Repo as Repositorio
+    Usuario->>API: Solicitar operação
+    API->>Svc: validarEntrada(payload)
+    Svc->>Repo: persistir(entidade)
+    Repo-->>Svc: registroSalvo
+    Svc-->>API: sucesso(200)
+    API-->>Usuario: Confirmação`,
+    stateDiagram: `stateDiagram-v2
+    [*] --> Rascunho
+    Rascunho --> EmValidacao : submeter
+    EmValidacao --> Aprovado : validarRegras
+    EmValidacao --> Rejeitado : falhaValidacao
+    Rejeitado --> Rascunho : corrigir
+    Aprovado --> Arquivado : concluir
+    Arquivado --> [*]`,
   };
 }
 
@@ -223,6 +243,18 @@ ${(m.der || '').trim()}
 ## 4. Modelo Entidade-Relacionamento — MER (Dicionário de Dados e Restrições)
 
 ${(m.mer || '').trim()}
+
+## 5. Diagrama de Sequência (UML — Interação)
+
+\`\`\`mermaid
+${(m.sequenceDiagram || '').trim()}
+\`\`\`
+
+## 6. Diagrama de Estados (UML — Comportamento)
+
+\`\`\`mermaid
+${(m.stateDiagram || '').trim()}
+\`\`\`
 `;
 }
 
@@ -378,6 +410,13 @@ export function createStudioServer(rootDir) {
       if (pathname === '/api/spec/analyze' && method === 'GET') {
         const analysis = analyzeSpecs(resolvedRoot);
         sendJson(res, 200, analysis);
+        return;
+      }
+
+      if (pathname === '/api/spec/propose-models' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const models = proposeModelsFromSpec(body || {});
+        sendJson(res, 200, { models });
         return;
       }
 

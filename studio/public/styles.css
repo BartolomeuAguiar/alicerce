@@ -674,3 +674,80 @@ th, td {
     grid-template-columns: 1fr;
   }
 }
+
+.uml-svg {
+  display: block;
+}
+
+.uml-boundary {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 4;
+}
+
+.uml-boundary-title {
+  fill: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.uml-stick {
+  stroke: var(--text);
+  stroke-width: 1.8;
+  fill: var(--surface);
+}
+
+.uml-uc-ellipse {
+  fill: var(--surface-alt);
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.uml-uc-text {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.uml-label {
+  fill: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.uml-stereo-label {
+  fill: var(--info);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.uml-edge {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.uml-edge-dashed {
+  stroke: var(--info);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.uml-arrow-head {
+  fill: var(--info);
+}
+
+.uml-divider {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.uml-lifeline {
+  stroke: var(--border);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.uml-state-start {
+  fill: var(--accent);
+}
